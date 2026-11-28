@@ -15,7 +15,6 @@ static void app_idle(void) {}
 #define LCD_IDLE app_idle
 #include "platform.c"
 #include "acid_tables.h"
-#include "neon_img.h"                           /* the neon logo and the nine titles, drawn at build time */
 #define KEY0 53u                                /* key 0 = F3 */
 #define NP 64u                                  /* parameters: ARP 0..11, WAV 12..23, KIT 24..35, A09 40..43, SEQ 48..59, X02 60..63 */
 
@@ -1389,6 +1388,13 @@ static void app_audio(int32_t *out, uint32_t n)
 #define C_LAB RGB(176, 152, 255)
 #define C_TRK RGB(30, 29, 68)
 #define C_CPU RGB(96, 90, 160)
+#define C_ARP RGB(255, 125, 205)
+#define C_WAV RGB(112, 170, 255)
+#define C_KIT RGB(210, 120, 255)
+#define C_VOX RGB(210, 120, 255)
+#define C_FM1 RGB(205, 255, 185)
+#define C_SEQ RGB(255, 184, 112)
+#define C_SFX RGB(111, 227, 224)
 
 static void box(uint32_t y, const felucca_font_t *f, const char *s, uint16_t c)    /* centred text on the night blue */
 {
@@ -1398,161 +1404,95 @@ static void box(uint32_t y, const felucca_font_t *f, const char *s, uint16_t c) 
     lcd_sync();
 }
 
-/* an image on the night blue, k = 0..256 how much of it shows (the logo fades in) */
-static void draw_img(const img_t *m, uint32_t x, uint32_t y, uint32_t k)
-{
-    uint32_t n = (uint32_t)m->w * m->h, i, bg = C_BG, br = bg >> 11, bgn = (bg >> 5) & 63u, bb = bg & 31u;
-    cv_begin(m->w, m->h, C_BG);
-    if (n > cv_w * cv_h) n = cv_w * cv_h;
-    for (i = 0; i < n; i++) {
-        uint32_t c = m->px[i];
-        if (k < 256u) {
-            uint32_t r = c >> 11, g = (c >> 5) & 63u, b = c & 31u;
-            r = (uint32_t)((int32_t)br + (((int32_t)r - (int32_t)br) * (int32_t)k >> 8));
-            g = (uint32_t)((int32_t)bgn + (((int32_t)g - (int32_t)bgn) * (int32_t)k >> 8));
-            b = (uint32_t)((int32_t)bb + (((int32_t)b - (int32_t)bb) * (int32_t)k >> 8));
-            c = r << 11 | g << 5 | b;
-        }
-        cv_px[i] = swap16(c);
-    }
-    cv_blit(x, y);
-    lcd_sync();
-}
-
-/* the start-up: a signal hunted across the screen (noisy, then clean when found), the neon logo catches, LOST SIGNAL blinks slowly.
-   {time ms, brightness 0..256}, linear in between; the sound follows the picture: silence on the flat line, a bleep on the spike, crackles, a hiss */
-static const uint16_t LG[][2] = {{0, 0}, {800, 0}, {890, 140}, {950, 10}, {1100, 200}, {1170, 60}, {1360, 256}, {3300, 256}};
-static const uint16_t TG[][2] = {{0, 0}, {1700, 0}, {1850, 110}, {1950, 10}, {2100, 256}, {3300, 256}};
-static const uint16_t PINGS[3] = {1650, 1950, 2250};   /* soft pings, a slow arpeggio that comes with LOST SIGNAL */
-static const uint16_t PING_HZ[3] = {330, 494, 659};
-static const uint16_t FLK[4] = {890, 1100, 1170, 1360};   /* the neon catching: a burst of static each time */
-static const uint16_t BIPS[2][4] = {{600, 90, 1320, 32000}, {1000, 70, 1320, 16000}};   /* time, length ms, Hz, level: on the spike, and a lighter one after */
-#define SPLASH_MS 3300u
-
-static uint32_t keyf(const uint16_t (*tb)[2], uint32_t n, uint32_t t)    /* brightness at time t */
-{
-    uint32_t i;
-    for (i = 1; i < n; i++)
-        if (t < tb[i][0]) {
-            int32_t a = tb[i - 1][1], b = tb[i][1], t0 = tb[i - 1][0], t1 = tb[i][0];
-            return (uint32_t)(a + (b - a) * ((int32_t)t - t0) / (t1 - t0));
-        }
-    return tb[n - 1][1];
-}
-
-static void __attribute__((unused)) splash_snd(uint32_t t)              /* the sound, set from the picture's clock */
-{
-    uint32_t i, w = 0, hz = 0, fo = t < 150u ? t * 256u / 150u : t < 1900u ? 256u : t < 2900u ? 256u - (t - 1900u) * 179u / 1000u : t < 3300u ? 77u * (3300u - t) / 400u : 0u, fa = 0;
-    sp_hs = (t < 600u ? 26u : 16u) * fo >> 8;
-    sp_cr = (t < 600u ? 21u : 9u); sp_ca = fo * 2u;
-    for (i = 0; i < 4u; i++)
-        if (t >= FLK[i] && t < FLK[i] + 40u) { uint32_t d = 40u - (t - FLK[i]); fa += 3500u * 2u * d * d / 1600u; }
-    sp_fa = fa;
-    for (i = 0; i < 3u; i++)
-        if (t >= PINGS[i] && t < PINGS[i] + 800u) {
-            uint32_t d = t - PINGS[i];
-            w = (d < 40u ? d * 40u : 1600u * (800u - d) / 760u) * 16u / 5u;
-            hz = PING_HZ[i];
-        }
-    sp_wa = w; sp_wi = 97392u * hz;
-    hz = 0; w = 0;
-    for (i = 0; i < 2u; i++)
-        if (t >= BIPS[i][0] && t < BIPS[i][0] + BIPS[i][1] + 15u) {
-            uint32_t d = t - BIPS[i][0];
-            hz = BIPS[i][2];
-            w = d < 5u ? BIPS[i][3] * d / 5u : d < BIPS[i][1] ? BIPS[i][3] : BIPS[i][3] * (BIPS[i][1] + 15u - d) / 15u;
-        }
-    sp_bi = 97392u * hz; sp_ba = w;
-}
-
-/* the oscilloscope trace: a flat noisy line, then the signal jumps up and settles; it stays behind the title, faint, and goes out slowly */
-static uint8_t sc_a[240], sc_b[240];
-static uint32_t sc_head, sc_fade, sc_dy;
-static void scope_calc(uint32_t t)
-{
-    uint32_t x, ts = t * 5u / 8u, tq = ts / 80u;          /* the signal arrives slower than the title lights */
-    int32_t prev = 120, e = 86 << 8, ph = 0;
-    sc_head = ts < 600u ? ts * 92u / 600u : 92u + (ts - 600u) * 148u / 330u;
-    if (sc_head > 239u) sc_head = 240u;
-    sc_fade = t < 2400u ? 20u + 236u * t / 2400u : 256u;                 /* it lights up little by little with the title, and stays lit to the end */
-    for (x = 0; x < 240u && x <= sc_head; x++) {
-        int32_t y;
-        if (x < 92u) {
-            uint32_t h = (x * 2654435761u) ^ (tq * 40503u * 7919u);
-            y = 120 + ((((int32_t)(h >> 13 & 255u) - 128) * 13) >> 11);
-        } else {
-            y = 120 - (int32_t)(((int64_t)((2 << 8) + e) * sn((uint32_t)ph)) >> 23);
-            ph += 150384360; e = (e * 3929) >> 12;
-        }
-        sc_a[x] = (uint8_t)(y < prev ? y : prev); sc_b[x] = (uint8_t)(y > prev ? y : prev); prev = y;
-    }
-    sc_dy = (uint32_t)prev;
-}
-
+/* ---- the start screen and the titles: an oscilloscope (night blue, a faint grid) and the name in dot-matrix letters,
+   lit one letter after the other (the same picture as the emulator and the web page). The screen is black until it starts. */
 #define SB 60                                   /* the screen is drawn in bands of 60 rows: the canvas holds 64 at most on the Wave */
-static void splash_overlay(const img_t *m, int32_t x, int32_t y, uint32_t k, int32_t by)    /* the title over the trace, in the band that starts at row by */
+#define C_GRID RGB(19, 23, 54)
+#define C_AXIS RGB(32, 37, 81)
+static const char DM_CH[] = "ARPWV09";
+static const uint8_t DM_F[sizeof DM_CH - 1u][7] = {              /* the rows of a letter, bit 4 the left dot */
+    {0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}, {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11},   /* A R */
+    {0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10}, {0x11, 0x11, 0x11, 0x15, 0x15, 0x1B, 0x11},   /* P W */
+    {0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04}, {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E},   /* V 0 */
+    {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C}};                                              /* 9 */
+
+static uint16_t dm_mix(uint16_t c, uint32_t a)  /* the colour c at a/256 over the night blue */
 {
-    int32_t r, c, bg = C_BG, br = bg >> 11, bgn = (bg >> 5) & 63, bb = bg & 31;
-    for (r = 0; r < m->h; r++) {
-        if (y + r < by || y + r >= by + SB) continue;
-        for (c = 0; c < m->w; c++) {
-            uint32_t p = m->px[r * m->w + c];
-            if (p == (uint32_t)bg) continue;                                   /* clear: the trace shows through */
-            { int32_t rr = (int32_t)(p >> 11), gg = (int32_t)(p >> 5 & 63u), b = (int32_t)(p & 31u);
-              rr = br + (((rr - br) * (int32_t)k) >> 8); gg = bgn + (((gg - bgn) * (int32_t)k) >> 8); b = bb + (((b - bb) * (int32_t)k) >> 8);
-              cv_px[(uint32_t)((y + r - by) * 240 + x + c)] = swap16((uint16_t)(rr << 11 | gg << 5 | b)); }
-        }
-    }
+    uint32_t bg = C_BG, r = c >> 11, g = (c >> 5) & 63u, b = c & 31u;
+    r = (bg >> 11) + (uint32_t)(((int32_t)r - (int32_t)(bg >> 11)) * (int32_t)a >> 8);
+    g = ((bg >> 5) & 63u) + (uint32_t)(((int32_t)g - (int32_t)((bg >> 5) & 63u)) * (int32_t)a >> 8);
+    b = (bg & 31u) + (uint32_t)(((int32_t)b - (int32_t)(bg & 31u)) * (int32_t)a >> 8);
+    return (uint16_t)(r << 11 | g << 5 | b);
 }
 
-static void splash_draw(uint32_t kl, uint32_t kt)
+static const uint8_t *dm_rows(char ch)
 {
-    uint32_t band, x, kf = sc_fade, tc, wc;
-    tc = RGB(9 + (196 * kf >> 8), 11 + (244 * kf >> 8), 32 + (157 * kf >> 8));   /* from the dark up to the green of the 09 */ wc = RGB(9 + (246 * sc_fade >> 8), 11 + (244 * sc_fade >> 8), 32 + (223 * sc_fade >> 8));
-    for (band = 0; band < 3u; band++) {
-        int32_t by = 30 + (int32_t)band * SB;
+    uint32_t k;
+    for (k = 0; DM_CH[k]; k++) if (DM_CH[k] == ch) return DM_F[k];
+    return DM_F[0];
+}
+
+/* how lit the letter i is at t ms: 0..256. It comes on softly (a smooth ramp over 2 s) with a slow flutter on the way up */
+#define SP_ON0 500u
+#define SP_STEP 330u
+#define SP_FL 2000u
+#define SP_END 6200u
+static uint32_t dm_level(uint32_t i, uint32_t t)
+{
+    uint32_t st = SP_ON0 + i * SP_STEP, u, e, s, d;
+    if (t < st) return 0;
+    u = t - st >= SP_FL ? 256u : (t - st) * 256u / SP_FL;
+    e = u * u * (768u - 2u * u) >> 16;
+    s = (uint32_t)(32768 + sn(u * 29371945u + i * 1162060969u));       /* 0.5 + 0.5 sin(u * 11 + i * 1.7), in Q16 */
+    d = (256u - u) * s >> 17;
+    return e * (256u - d) >> 8;
+}
+
+static void splash_draw(uint32_t t)
+{
+    uint32_t band, g, r, q, l, w;
+    const uint32_t X0 = (240u - 17u * 11u) / 2u, Y0 = (240u - 15u * 11u) / 2u;
+    for (band = 0; band < 4u; band++) {
+        int32_t by = (int32_t)band * SB;
         cv_begin(240, SB, C_BG);
-        if (sc_fade)
-            for (x = 0; x < 240u && x <= sc_head; x++) {
-                int32_t y;
-                for (y = sc_a[x]; y <= sc_b[x]; y++)
-                    if (y >= by && y < by + SB) cv_px[(uint32_t)(y - by) * 240u + x] = swap16((uint16_t)tc);
-            }
-        if (sc_fade && sc_head < 240u) {                                           /* the bright head of the trace */
-            int32_t dx, dy;
-            for (dy = -1; dy <= 1; dy++)
-                for (dx = 0; dx < 3; dx++) {
-                    int32_t yy = (int32_t)sc_dy + dy, xx = (int32_t)sc_head + dx;
-                    if (xx < 240 && yy >= by && yy < by + SB) cv_px[(uint32_t)(yy - by) * 240u + (uint32_t)xx] = swap16((uint16_t)wc);
-                }
+        for (g = 1; g < 8u; g++) {                                         /* the grid, and the two axes brighter */
+            cv_rect((int32_t)(g * 30u), 0, 1, SB, g == 4u ? C_AXIS : C_GRID);
+            cv_rect(0, (int32_t)(g * 30u) - by, 240, 1, g == 4u ? C_AXIS : C_GRID);
         }
-        splash_overlay(&IMG_LOGO, (240 - IMG_LOGO.w) / 2, LOGO_Y, kl, by);
-        splash_overlay(&IMG_TAG, (240 - IMG_TAG.w) / 2, TAG_Y, kt, by);
+        for (g = 0; g <= 240u; g += 12u) {                                 /* ticks on the axes */
+            cv_rect((int32_t)g, 118 - by, 1, 5, C_AXIS);
+            cv_rect(118, (int32_t)g - by, 5, 1, C_AXIS);
+        }
+        for (w = 0; w < 2u; w++)
+            for (l = 0; l < 3u; l++) {
+                const uint8_t *rows = dm_rows("ARPWAV"[w * 3u + l]);
+                uint16_t c = dm_mix(w ? C_WAV : C_ARP, 256u);
+                uint32_t lv = dm_level(w * 3u + l, t);
+                uint16_t cl = dm_mix(c, 18u + (238u * lv >> 8));           /* .07 + .93 * level */
+                for (r = 0; r < 7u; r++)
+                    for (q = 0; q < 5u; q++)
+                        if (rows[r] >> (4u - q) & 1u)
+                            cv_rect((int32_t)(X0 + (l * 6u + q) * 11u), (int32_t)(Y0 + (w * 8u + r) * 11u) - by, 9, 9, cl);
+            }
         cv_blit(0, (uint32_t)by);
         lcd_sync();
     }
 }
 
-static void splash(void)                        /* ARP WAV 09: a signal hunted across the screen, found, then the neon lights */
+static void splash(void)                        /* black, then the scope and the name, letter by letter (6.2 s) */
 {
-    uint32_t t0 = fm1_ms, t, tm, tl = 0, lkl = ~0u, lkt = ~0u, lhd = ~0u, lfd = ~0u, ltq = ~0u, kl, kt;
-    lcd_fill(0, 0, 240, 240, C_BG);
+    uint32_t t0 = fm1_ms, t, tl = 0, lq = ~0u, q, i;
+    lcd_fill(0, 0, 240, 240, C_BLACK);
     do {
         t = fm1_ms - t0;
-        tm = t * 5u / 7u; if (tm > SPLASH_MS) tm = SPLASH_MS;      /* the picture runs 1.4 times slower, then stays a second */
         platform_poll();
-        /* the start-up screen is silent */
-        if (t - tl >= 40u) {                    /* the picture follows every 40 ms */
+        if (lq == ~0u || t - tl >= 40u) {       /* the picture follows every 40 ms, only when a letter changed */
             tl = t;
-            scope_calc(tm);
-            kl = keyf(LG, sizeof LG / sizeof LG[0], tm) & ~3u; kt = keyf(TG, sizeof TG / sizeof TG[0], tm) & ~3u;
-            if (kl != lkl || kt != lkt || sc_head != lhd || sc_fade != lfd || (sc_fade && tm * 5u / 8u / 80u != ltq)) {
-                lkl = kl; lkt = kt; lhd = sc_head; lfd = sc_fade; ltq = tm * 5u / 8u / 80u;
-                splash_draw(kl, kt);
-            }
+            q = 0;
+            for (i = 0; i < 6u; i++) q = q * 31u + (dm_level(i, t) >> 2);
+            if (q != lq) { lq = q; splash_draw(t); }
         }
-    } while (t < SPLASH_MS * 7u / 5u + 1000u);
-    sp_hs = sp_cr = sp_fa = sp_wa = sp_ba = 0;
+    } while (t < SP_END);
     lcd_fill(0, 0, 240, 240, C_BG);
 }
 
@@ -1581,14 +1521,21 @@ static void draw_battery(uint32_t raw)          /* top right: a battery with fou
     lcd_sync();
 }
 
-#define C_ARP RGB(255, 125, 205)
-#define C_WAV RGB(112, 170, 255)
-#define C_KIT RGB(210, 120, 255)
-#define C_VOX RGB(210, 120, 255)
-#define C_FM1 RGB(205, 255, 185)
-#define C_SEQ RGB(255, 184, 112)
-#define C_SFX RGB(111, 227, 224)
 static const uint16_t VCOL[7] = {C_ARP, C_WAV, C_KIT, C_VOX, C_FM1, C_SEQ, C_SFX};
+static void draw_title(uint32_t tg)             /* the voice's name in dot-matrix letters: ARP, WAV, A09 (the same as the emulator) */
+{
+    static const char *const NM[7] = {"ARP", "WAV", "ARP", "ARP", "A09", "ARP", "ARP"};
+    uint32_t l, r, q;
+    cv_begin(68, 28, C_BG);
+    for (l = 0; l < 3u; l++) {
+        const uint8_t *rows = dm_rows(NM[tg][l]);
+        for (r = 0; r < 7u; r++)
+            for (q = 0; q < 5u; q++)
+                if (rows[r] >> (4u - q) & 1u) cv_rect((int32_t)((l * 6u + q) * 4u), (int32_t)(r * 4u), 3, 3, VCOL[tg]);
+    }
+    cv_blit(86, 8);
+    lcd_sync();
+}
 static const uint8_t VORD[3] = {0, 1, 4};                       /* the PRESETS knob, left to right: ARP WAV A09 */
 static const uint8_t UIMAP[7][2][4] = {{{6, 5, 0, 31}}, {{17, 20, 14, 15}}, {{24, 25, 26, 27}}, {{36, 37, 38, 39}}, {{40, 41, 42, 43}}, {{48, 50, 51, 54}}, {{60, 61, 62, 63}}};
 static const char *const UINAME[7][2][4] = {
@@ -1599,6 +1546,13 @@ static const char *const UINAME[7][2][4] = {
     {{"TUNE", "FINE", "DRIFT", "NOISE"}, {"", "", "", ""}},
     {{"CUTOFF", "ENV MOD", "DECAY", "DELAY"}, {"", "", "", ""}},
     {{"GHOST", "ALIEN", "DELAY", "CRUSH"}, {"", "", "", ""}}};
+
+static void draw_load(uint32_t cpu, uint32_t bat)       /* the foot: the audio load and the battery */
+{
+    char s[44], *p;
+    p = put(s, "CPU "); p = put_num(p, cpu); p = put(p, "%   BAT "); p = put_num(p, bat_pct(bat)); p = put(p, "%"); *p = 0;
+    box(222, &FONT_S, s, C_CPU);
+}
 
 static void draw_knob(uint32_t y, uint32_t v, uint16_t col, const char *name)
 {
@@ -1633,19 +1587,6 @@ static void draw_grid(uint32_t n, uint32_t cur, uint32_t run, uint32_t play, uin
         cv_blit(0, 160u + 22u * r);
     }
     lcd_sync();
-}
-
-static void draw_status(uint32_t bpm, uint32_t tgt, int32_t oct, uint32_t run, uint32_t play, uint32_t cpu, uint32_t bat, uint32_t fr)
-{
-    char s[44], *p = s;
-    p = put_num(p, bpm); p = put(p, "  "); p = put(p, tgt == 0u ? "UP-DN" : tgt == 2u ? "FLOOR" : "");
-    if (tgt == 5u) p = put(p, play ? "  PLAY  " : "  EDIT  "); else p = put(p, run ? "  " : "  STOP  ");
-    *p++ = oct < 0 ? '-' : '+'; *p++ = (char)('0' + (oct < 0 ? -oct : oct));
-    if (fr) p = put(p, "  FREE");                    /* the kit plays at a tempo of its own */
-    *p = 0;
-    box(206, &FONT_S, s, C_LAB);
-    p = put(s, "CPU "); p = put_num(p, cpu); p = put(p, "%   BAT "); p = put_num(p, bat_pct(bat)); p = put(p, "%"); *p = 0;      /* the audio load: the worst call of the last second (a test readout) */
-    box(222, &FONT_S, s, C_CPU);
 }
 
 /* ---- the main loop: no settings are kept; every start is the same */
@@ -1700,8 +1641,8 @@ static void seq_key(uint32_t k)                 /* a key is heard; when REC is a
 
 static void app_main(void)
 {
-    uint32_t prev = 0, drawn[5] = {~0u, ~0u, ~0u, ~0u, ~0u}, st_drawn = ~0u, view_drawn = ~0u, grid_drawn = ~0u;
-    uint32_t kt[6] = {0, 0, 0, 0, 0, 0}, k, b, rel, b_key = 99, cpu = 0, cpu_t = 0, bat = 0, bat_t = 0, bat_drawn = ~0u, bat_shown = ~0u;
+    uint32_t prev = 0, drawn[5] = {~0u, ~0u, ~0u, ~0u, ~0u}, view_drawn = ~0u, grid_drawn = ~0u;
+    uint32_t kt[6] = {0, 0, 0, 0, 0, 0}, k, b, rel, b_key = 99, cpu = 0, cpu_t = 0, cpu_drawn = ~0u, bat = 0, bat_t = 0, bat_drawn = ~0u;
     int32_t e;
 
     set_defaults();
@@ -1795,8 +1736,8 @@ static void app_main(void)
         if (st != view_drawn) {
             if ((view_drawn == ~0u) || ((view_drawn >= 7u && view_drawn <= 8u) != (st >= 7u && st <= 8u))) lcd_fill(0, 44, 240, 160, C_BG);    /* SEQ has its own layout */
             view_drawn = st;
-            cv_begin(198, 36, C_BG); cv_blit(0, 8); lcd_sync();               /* wipe the old title (they differ in width); the battery stays */
-            draw_img(IMG_TITLE[st], (240u - IMG_TITLE[st]->w) / 2u, 8u, 256u);
+            cv_begin(198, 36, C_BG); cv_blit(0, 8); lcd_sync();               /* wipe the old title; the battery stays */
+            draw_title(tg);
             for (k = 0; k < 5u; k++) drawn[k] = ~0u;
             grid_drawn = ~0u;
         }
@@ -1815,10 +1756,6 @@ static void app_main(void)
             if (r >= 0) bat = bat ? (bat * 3u + (uint32_t)r + 2u) / 4u : (uint32_t)r + 1u;
         }
         if (bat != bat_drawn) { bat_drawn = bat; draw_battery(bat); }
-        if ((st = (tg == 2u && d_free ? set.dbpm : set.bpm) | (uint32_t)d_free << 28 | tg << 8 | (uint32_t)(octv[tg] + 1) << 12 | (tg == 5u ? sqrun : a_run) << 16 | cpu << 20) != st_drawn || bat != bat_shown) {
-            bat_shown = bat;
-            st_drawn = st;
-            draw_status(tg == 2u && d_free ? set.dbpm : set.bpm, tg, octv[tg], a_run, sqrun, cpu, bat, tg == 2u ? d_free : 0u);
-        }
+        if ((cpu | bat << 8) != cpu_drawn) { cpu_drawn = cpu | bat << 8; draw_load(cpu, bat); }
     }
 }
