@@ -3,7 +3,7 @@
  * Copyright (C) 2026 illuminus5 (Skiff: the idea, a loader that draws, its 5 x 7 letters and the order of things) */
 /* The update loader's screen (loader.c; tests/ldr_screen_test.c). A unit whose install was cut off comes back to the
  * loader at every power-on and showed a black screen; now it says what it does, in the FirmWare family's look:
- *   an oscilloscope screen (night blue, a faint grid) with the firmware's name in dot-matrix letters, one word per line
+ *   the whole screen is an oscilloscope (night blue, a faint grid); the firmware's name in dot-matrix letters, one word per line
  *   what happens (UPDATE MODE, WRITING, UPDATE FAILED) and what to do, white and grey
  *   20 segments: a light running to and fro while it waits (ldr_anim), the share written while it writes, the percent
  *   (nothing at the foot)
@@ -27,8 +27,7 @@
 #define LDR_DIM 0x190Au                  /* a segment off, #1C2150 */
 #define LDR_GRID 0x10A6u                 /* the scope's grid lines */
 #define LDR_AXIS 0x212Au                 /* its centre axes and the edge */
-#define LDR_GHOST 0x10C7u                /* a dot off in the name */
-#define LDR_PANEL 104u                   /* the scope screen's height */
+#define LDR_PANEL 112u                   /* the name's block height (the grid covers the whole screen) */
 #define LDR_MIX(a, b) ((((a) >> 11) + ((b) >> 11)) / 2u << 11 | ((((a) >> 5) & 63u) + (((b) >> 5) & 63u)) / 2u << 5 | \
                        (((a) & 31u) + ((b) & 31u)) / 2u)
 #define LDR_TAIL LDR_MIX(LDR_COLOUR, LDR_DIM)   /* the waiting light's afterglow: halfway to a segment off */
@@ -65,7 +64,7 @@ static const uint8_t LDR_FONT[sizeof LDR_CH - 1u][7] = {         /* rows, bit 4 
 #define LDR_SEGS 20u                     /* the segments: 9 px and a 2 px gap, 218 px, centred */
 #define LDR_SEG_W 9u
 #define LDR_SEG_X 11u
-#define LDR_SEG_Y 160u
+#define LDR_SEG_Y 168u
 #define LDR_SEG_H 10u
 
 static uint32_t ldr_missing;                        /* letters drawn as gaps: 0 (ldr_screen_test) */
@@ -111,17 +110,19 @@ static void ldr_dots(uint32_t y, uint32_t s, uint16_t c, const char *t, uint32_t
         }
         for (r = 0; r < 7u; r++)
             for (q = 0; q < 5u; q++)
-                lcd_fill(x + q * s, y + r * s, s - 1u, s - 1u, LDR_FONT[k][r] >> (4u - q) & 1u ? c : LDR_GHOST);
+                if (LDR_FONT[k][r] >> (4u - q) & 1u)           /* (only the lit dots: no ground behind the letters) */
+                    lcd_fill(x + q * s, y + r * s, s - 1u, s - 1u, c);
     }
 }
-static void ldr_scope(void)                         /* the scope screen: faint grid, centre axes, an edge under it */
+static void ldr_clear(uint32_t y, uint32_t h)       /* a band of the scope screen: the ground and its grid lines */
 {
     uint32_t g;
-    for (g = 1; g < 8u; g++)
-        lcd_fill(g * 30u, 0, 1, LDR_PANEL, g == 4u ? LDR_AXIS : LDR_GRID);
-    for (g = 1; g < 4u; g++)
-        lcd_fill(0, g * 26u, 240, 1, g == 2u ? LDR_AXIS : LDR_GRID);
-    lcd_fill(0, LDR_PANEL, 240, 1, LDR_AXIS);
+    lcd_fill(0, y, 240, h, LDR_BG);
+    for (g = 1; g < 8u; g++) {
+        lcd_fill(g * 30u, y, 1, h, g == 4u ? LDR_AXIS : LDR_GRID);
+        if (g * 30u >= y && g * 30u < y + h)
+            lcd_fill(0, g * 30u, 240, 1, g == 4u ? LDR_AXIS : LDR_GRID);
+    }
 }
 static void ldr_seg(uint32_t i, uint16_t c)
 {
@@ -129,15 +130,15 @@ static void ldr_seg(uint32_t i, uint16_t c)
 }
 static void ldr_say(const char *what, const char *sub)   /* the status and what to do */
 {
-    lcd_fill(0, 110, 240, 44, LDR_BG);
-    ldr_text(114, 2, LDR_INK, what);
-    ldr_text(138, 1, LDR_SUB, sub);
+    ldr_clear(120, 44);
+    ldr_text(124, 2, LDR_INK, what);
+    ldr_text(148, 1, LDR_SUB, sub);
 }
 static void ldr_percent(uint32_t p)                  /* "57%" under the segments; 0xFFFF: none */
 {
     char t[5];
     uint32_t n = 0;
-    lcd_fill(0, 176, 240, 26, LDR_BG);
+    ldr_clear(186, 28);
     if (p > 100u)
         return;
     if (p >= 100u)
@@ -147,7 +148,7 @@ static void ldr_percent(uint32_t p)                  /* "57%" under the segments
     t[n++] = (char)('0' + p % 10u);
     t[n++] = '%';
     t[n] = 0;
-    ldr_text(178, 3, LDR_INK, t);
+    ldr_text(189, 3, LDR_INK, t);
 }
 
 static uint32_t ldr_lit;                            /* segments lit for the write */
@@ -160,15 +161,14 @@ static void ldr_screen(void)
     uint32_t i, n1 = 0, n2 = 0, m, s, y;
     const char *w2;
     lcd_init();                                     /* (the panel cleared, on) */
-    lcd_fill(0, 0, 240, 240, LDR_BG);
-    ldr_scope();
+    ldr_clear(0, 240);
     while (LDR_NAME[n1] && LDR_NAME[n1] != ' ')
         n1++;
     w2 = LDR_NAME[n1] ? LDR_NAME + n1 + 1u : LDR_NAME + n1;
     n2 = ldr_len(w2);
     m = n1 > n2 ? n1 : n2;
     s = m <= 3u ? 6u : m <= 4u ? 5u : m <= 5u ? 4u : 3u;             /* (the dot: the biggest that fits) */
-    y = n2 ? (LDR_PANEL - 15u * s) / 2u : (LDR_PANEL - 7u * s) / 2u;
+    y = n2 ? (LDR_PANEL - 15u * s) / 2u + 8u : (LDR_PANEL - 7u * s) / 2u + 8u;
     ldr_dots(y, s, LDR_COLOUR, LDR_NAME, n1);
     if (n2)
         ldr_dots(y + 8u * s, s, LDR_COLOUR2, w2, n2);
