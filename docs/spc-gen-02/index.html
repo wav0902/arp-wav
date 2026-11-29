@@ -111,8 +111,8 @@ footer a { color: var(--dim); }
 @media (max-width: 640px) { .controls { grid-template-columns: 1fr; } .scene { grid-template-columns: 40px minmax(0, 1fr); padding: 16px 16px 16px 14px; } main { gap: 72px; } }
 @media (prefers-reduced-motion: reduce) { h1 .a, h1 .b, h1 .n, .top .led { animation: none; } .scene { opacity: 1; transform: none; transition: none; } }
 
-.dm { display: block; width: 100%; max-width: 560px; aspect-ratio: 43 / 13; margin: 0 0 30px; border-radius: clamp(16px, 3vw, 26px); overflow: hidden; background: #090b20; }
-.dm canvas { display: block; width: 100%; height: 100%; }
+.dm { display: block; width: 100%; max-width: 560px; aspect-ratio: 43 / 13; margin: 0 0 30px; overflow: hidden; background: none; }
+.dm canvas { display: block; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); mask-composite: intersect; }
 </style>
 </head>
 <body>
@@ -1056,11 +1056,16 @@ var Eng = (function () {
   }
   function frame(t) {
     c.setTransform(2, 0, 0, 2, 0, 0);
-    c.fillStyle = "#090b20"; c.fillRect(0, 0, COLS * PX, ROWS * PX);
+    c.clearRect(0, 0, COLS * PX, ROWS * PX);   /* no ground: the title melts into the page */
     c.strokeStyle = "rgba(112,130,255,.10)"; c.lineWidth = 1; c.beginPath();
     for (var x = 4; x < COLS; x += 4) { c.moveTo(x * PX + .5, 0); c.lineTo(x * PX + .5, ROWS * PX); }
     for (var y = 3; y < ROWS; y += 3) { c.moveTo(0, y * PX + .5); c.lineTo(COLS * PX, y * PX + .5); }
     c.stroke();
+    var mx = Math.round(COLS * PX / 2) + .5, my = Math.round(ROWS * PX / 2) + .5;   /* the cross of the scope */
+    c.strokeStyle = "rgba(130,150,255,.4)"; c.beginPath(); c.moveTo(mx, 0); c.lineTo(mx, ROWS * PX); c.moveTo(0, my); c.lineTo(COLS * PX, my); c.stroke();
+    c.fillStyle = "rgba(130,150,255,.42)";
+    for (var k = mx % (PX * 2); k <= COLS * PX; k += PX * 2) c.fillRect(Math.round(k), my - 3.5, 1, 7);
+    for (var k2 = my % (PX * 2); k2 <= ROWS * PX; k2 += PX * 2) c.fillRect(mx - 3.5, Math.round(k2), 7, 1);
     var words = [[W1, C1, 3], [W2, C2, 3 + 3 * 6 + 3]];
     for (var w = 0; w < 2; w++) for (var l = 0; l < 3; l++) {
       var rows = G[words[w][0].charAt(l)].split(","), lv = level(w * 3 + l, t);
