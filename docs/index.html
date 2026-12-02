@@ -167,7 +167,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
       <h1 class="dm" aria-label="ARP WAV"><canvas id="dm-cv" data-w1="ARP" data-c1="#ff7dcd" data-w2="WAV" data-c2="#70aaff"></canvas></h1>
       <div class="intro">
         <p data-i="i1">ARP WAV est un FirmWare minimaliste et instinctif, pour le Fm-1.<br>Si tu aimes Kavinsky et John Carpenter, tu es au bon endroit.</p>
-        <p data-i="i3">J’ai désactivé plusieurs touches du Fm-1.<br>Expérimente avec les trois voix.<br>Ici aucun preset de son. Tu joues avec le signal du Fm-1 en temps réel.</p>
+        <p data-i="i3">Ce FirmWare est un Kit SynthWave minimaliste et direct. J’ai désactivé plusieurs touches du Fm-1.<br>Ne te prends pas la tête avec les fonctions, menus, sous-menus, etc. Aucun preset de son.<br>Module le signal du Fm-1 en temps réel. Expérimente, tourne les knobs, et direction les 80’s.</p>
         <p class="five" data-i="i4">Trois voix.<br><span style="color:var(--arp)">ARP</span> / <span style="color:var(--wav)">WAV</span> / <span style="color:var(--dfx)">DFX</span>.</p>
         <div class="cta">
           <a class="btn main" id="l-hub" href="#" hidden data-i="hub">Installer sur Fm-1</a>
@@ -176,15 +176,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
       </div>
     </div>
   </header>
-
-  <section aria-labelledby="t-voix">
-    <div class="sec-head"><div><p class="kicker" data-i="k1">Les voix</p><h2 id="t-voix" data-i="h1">Explore les 3 voix.</h2></div></div>
-    <div class="dial" id="dial" style="--c: var(--arp)">
-      <div class="scale"><div class="needle" id="needle"></div></div>
-      <div class="stations" id="stations" role="tablist" aria-label="Les trois voix"></div>
-    </div>
-    <article class="panel" id="panel" role="tabpanel" aria-live="polite"></article>
-  </section>
 
   <section id="essayer" class="try" aria-labelledby="t-essayer">
     <div class="sec-head"><div><p class="kicker" data-i="k2">Dans le navigateur</p><h2 id="t-essayer" data-i="h2">Le Fm-1, sans le Fm-1.</h2></div></div>
@@ -197,7 +188,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
 &lt;title&gt;ARP WAV Émulateur&lt;/title&gt;
 &lt;link rel=&quot;stylesheet&quot; href=&quot;https://fonts.googleapis.com/css2?family=Share+Tech+Mono&amp;family=Barlow+Condensed:wght@500;600&amp;family=Nunito:wght@700;800&amp;family=IBM+Plex+Sans:wght@400&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap&quot;&gt;
 &lt;style&gt;
-/* Layout: the FM-1 drawn from its photo (1000 x 613): knobs top, screen centre, 12 buttons right, 27 keys along the bottom.
+/* Layout: the Fm-1 drawn from its photo (1000 x 613): knobs top, screen centre, 12 buttons right, 27 keys along the bottom.
    Colours are sampled from that photo. The page around it is a dark ground. */
 :root {
   color-scheme: dark;
@@ -326,23 +317,22 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
 &lt;body&gt;
 &lt;main&gt;
   &lt;div class=&quot;row2&quot;&gt;
-    &lt;button class=&quot;go&quot; id=&quot;start&quot;&gt;FM-1 OFF&lt;/button&gt;
-    &lt;span class=&quot;hint&quot; id=&quot;hint&quot;&gt;Allume le FM-1.&lt;br&gt;Clique sur le bouton &lt;b&gt;FM-1 OFF&lt;/b&gt;&lt;/span&gt;
+    &lt;button class=&quot;go&quot; id=&quot;start&quot;&gt;Fm-1 OFF&lt;/button&gt;
+    &lt;span class=&quot;hint&quot; id=&quot;hint&quot;&gt;Allume le Fm-1.&lt;br&gt;Clique sur le bouton &lt;b&gt;Fm-1 OFF&lt;/b&gt;&lt;/span&gt;
   &lt;/div&gt;
 
-  &lt;div class=&quot;stage&quot;&gt;&lt;div class=&quot;device&quot; id=&quot;device&quot; aria-label=&quot;Façade du FM-1&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;stage&quot;&gt;&lt;div class=&quot;device&quot; id=&quot;device&quot; aria-label=&quot;Façade du Fm-1&quot;&gt;&lt;/div&gt;&lt;/div&gt;
 
   &lt;div class=&quot;legend&quot;&gt;
-    &lt;span&gt;&lt;b&gt;MASTER&lt;/b&gt; : volume général.&lt;/span&gt;
+    &lt;span&gt;&lt;b&gt;MASTER&lt;/b&gt; : Volume général.&lt;/span&gt;
     &lt;span&gt;&lt;b&gt;SELECT&lt;/b&gt; : BPM.&lt;/span&gt;
-    &lt;span&gt;&lt;b&gt;PRESETS&lt;/b&gt; : choix des voix.&lt;/span&gt;
-    &lt;span&gt;&lt;b&gt;ALGORITHM&lt;/b&gt; : volume de chaque voix.&lt;/span&gt;
-    &lt;span&gt;&lt;b&gt;OCT-&lt;/b&gt; / &lt;b&gt;OCT+&lt;/b&gt; : trois octaves différents.&lt;/span&gt;
-    &lt;span&gt;&lt;b&gt;KNOB 1 à 4&lt;/b&gt; : jeu sur les voix.&lt;/span&gt;
-    &lt;span&gt;&lt;b&gt;EDIT&lt;/b&gt; : supprime le dernier Record.&lt;/span&gt;
-    &lt;span&gt;&lt;b&gt;REC&lt;/b&gt; : record la voix.&lt;/span&gt;
-    &lt;span&gt;&lt;b&gt;PLAY&lt;/b&gt; : play la voix.&lt;/span&gt;
-    &lt;span&gt;&lt;b&gt;HOME&lt;/b&gt; : supprime tout le Track.&lt;/span&gt;
+    &lt;span&gt;&lt;b&gt;PRESETS&lt;/b&gt; : &lt;i class=&quot;vc&quot; style=&quot;color:#ff7dcd&quot;&gt;ARP&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#fff&quot;&gt;/&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#70aaff&quot;&gt;WAV&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#fff&quot;&gt;/&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#b36bff&quot;&gt;DFX&lt;/i&gt;.&lt;/span&gt;
+    &lt;span&gt;&lt;b&gt;ALGORITHM&lt;/b&gt; : Volume de chaque voix.&lt;/span&gt;
+    &lt;span&gt;&lt;b&gt;KNOB 1 à 4&lt;/b&gt; : Jeu sur les voix.&lt;/span&gt;
+    &lt;span&gt;&lt;b&gt;EDIT&lt;/b&gt; : Supprime le dernier record.&lt;/span&gt;
+    &lt;span&gt;&lt;b style=&quot;color:#ff9ad8&quot;&gt;REC&lt;/b&gt; : Record la voix.&lt;/span&gt;
+    &lt;span&gt;&lt;b style=&quot;color:#ff7dcd&quot;&gt;PLAY&lt;/b&gt; : Play la voix.&lt;/span&gt;
+    &lt;span&gt;&lt;b&gt;HOME&lt;/b&gt; : Supprime tout le track.&lt;/span&gt;
   &lt;/div&gt;
 &lt;/main&gt;
 
@@ -1188,7 +1178,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
     if (ctx.resume) ctx.resume();
   }
 
-  /* ---------- UI: the FM-1 front panel (units: a 1000 x 613 picture) ---------- */
+  /* ---------- UI: the Fm-1 front panel (units: a 1000 x 613 picture) ---------- */
   var $ = function (id) { return document.getElementById(id); };
   var dev = $(&quot;device&quot;);
   function mk(tag, cls, html) { var e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; }
@@ -1271,7 +1261,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
     el.style.left = ((cx - 60) / 10) + &quot;%&quot;; el.style.top = ((cy - 55) / 6.13) + &quot;%&quot;; dev.appendChild(el);
     var span = max - min, st = Math.max(1, span / 25), y0 = 0, v0 = 0, id = null, lastT = 0;
     function tuneKnob() { return S.part === 2 &amp;&amp; label === &quot;KNOB4&quot;; }
-    function stp() { if (!tuneKnob()) return st; var now = Date.now(), fast = now - lastT &lt; 90; lastT = now; return fast ? 3 : 1; }      /* the FM-1 has detents: slowly, one by one; fast, by three */
+    function stp() { if (!tuneKnob()) return st; var now = Date.now(), fast = now - lastT &lt; 90; lastT = now; return fast ? 3 : 1; }      /* the Fm-1 has detents: slowly, one by one; fast, by three */
     function setv(v) { set(Math.max(min, Math.min(max, Math.round(v)))); }
     el.addEventListener(&quot;pointerdown&quot;, function (e) { e.preventDefault(); id = e.pointerId; y0 = e.clientY; v0 = get(); el.setPointerCapture(id); el.focus(); });
     el.addEventListener(&quot;pointermove&quot;, function (e) { if (e.pointerId === id) setv(v0 + (y0 - e.clientY) * span / (tuneKnob() ? px * 3 : px)); });
@@ -1286,7 +1276,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
     };
     knobs.push(el); return el;
   }
-  function staticKnob(cx, cy, label) {          /* on the FM-1 but not used in this firmware: nothing happens when you click */
+  function staticKnob(cx, cy, label) {          /* on the Fm-1 but not used in this firmware: nothing happens when you click */
     var el = mk(&quot;div&quot;, &quot;knob&quot;); el.setAttribute(&quot;aria-label&quot;, label); el.style.cursor = &quot;default&quot;; el.style.pointerEvents = &quot;none&quot;;
     el.innerHTML = &#x27;&lt;span class=&quot;kl&quot;&gt;&#x27; + label + &quot;&lt;/span&gt;&quot; + knobSvg() + &#x27;&lt;span class=&quot;v&quot;&gt;&lt;/span&gt;&#x27;;
     el.style.left = ((cx - 60) / 10) + &quot;%&quot;; el.style.top = ((cy - 55) / 6.13) + &quot;%&quot;; dev.appendChild(el);
@@ -1420,14 +1410,14 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
         if (t &gt;= END) { clearInterval(iv); $(&quot;splash&quot;).classList.add(&quot;off&quot;); }
       }, 40);
     }
-    dmc.fillStyle = &quot;#000&quot;; dmc.fillRect(0, 0, 240, 240);     /* off: everything black until the FM-1 is switched on */
+    dmc.fillStyle = &quot;#000&quot;; dmc.fillRect(0, 0, 240, 240);     /* off: everything black until the Fm-1 is switched on */
     window.__splash = run;
   })();
 
   function wake() {
     try { if (!ctx) startAudio(); else if (ctx.state === &quot;suspended&quot;) ctx.resume(); } catch (e) {}
     if (!window.__lit) { window.__lit = 1; fxDraw(); window.__splash(); }
-    $(&quot;start&quot;).classList.add(&quot;on&quot;); $(&quot;hint&quot;).classList.add(&quot;off&quot;); $(&quot;start&quot;).textContent = &quot;FM-1 ON&quot;;
+    $(&quot;start&quot;).classList.add(&quot;on&quot;); $(&quot;hint&quot;).classList.add(&quot;off&quot;); $(&quot;start&quot;).textContent = &quot;Fm-1 ON&quot;;
   }
   $(&quot;start&quot;).addEventListener(&quot;click&quot;, wake);
   $(&quot;start&quot;).addEventListener(&quot;touchend&quot;, function (e) { e.preventDefault(); wake(); });
@@ -1436,19 +1426,18 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
 /* language: FR by default; the page tells us with postMessage({lang}) or ?lang=en */
 (function () {
   var EN = {
-    hint: &quot;Turn the FM-1 on.&lt;br&gt;Click the &lt;b&gt;FM-1 OFF&lt;/b&gt; button&quot;,
+    hint: &quot;Turn the Fm-1 on.&lt;br&gt;Click the &lt;b&gt;Fm-1 OFF&lt;/b&gt; button&quot;,
     legend: [
-      &quot;&lt;b&gt;MASTER&lt;/b&gt;: overall volume.&quot;,
+      &quot;&lt;b&gt;MASTER&lt;/b&gt;: Overall volume.&quot;,
       &quot;&lt;b&gt;SELECT&lt;/b&gt;: BPM.&quot;,
-      &quot;&lt;b&gt;PRESETS&lt;/b&gt;: choice of voices.&quot;,
-      &quot;&lt;b&gt;ALGORITHM&lt;/b&gt;: volume of each voice.&quot;,
-      &quot;&lt;b&gt;OCT-&lt;/b&gt; / &lt;b&gt;OCT+&lt;/b&gt;: three different octaves.&quot;,
-      &quot;&lt;b&gt;KNOB 1 to 4&lt;/b&gt;: play with the voices.&quot;,
-      &quot;&lt;b&gt;EDIT&lt;/b&gt;: deletes the last record.&quot;,
-      &quot;&lt;b&gt;REC&lt;/b&gt;: records the voice.&quot;,
-      &quot;&lt;b&gt;PLAY&lt;/b&gt;: plays the voice.&quot;,
-      &quot;&lt;b&gt;HOME&lt;/b&gt;: deletes the whole track.&quot;
-    ], aria: &quot;FM-1 front panel&quot;, unused: &quot;Not used in this firmware&quot;
+      &#x27;&lt;b&gt;PRESETS&lt;/b&gt;: &lt;i class=&quot;vc&quot; style=&quot;color:#ff7dcd&quot;&gt;ARP&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#fff&quot;&gt;/&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#70aaff&quot;&gt;WAV&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#fff&quot;&gt;/&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#b36bff&quot;&gt;DFX&lt;/i&gt;.&#x27;,
+      &quot;&lt;b&gt;ALGORITHM&lt;/b&gt;: Volume of each voice.&quot;,
+      &quot;&lt;b&gt;KNOB 1 to 4&lt;/b&gt;: Play with the voices.&quot;,
+      &quot;&lt;b&gt;EDIT&lt;/b&gt;: Deletes the last record.&quot;,
+      &#x27;&lt;b style=&quot;color:#ff9ad8&quot;&gt;REC&lt;/b&gt;: Records the voice.&#x27;,
+      &#x27;&lt;b style=&quot;color:#ff7dcd&quot;&gt;PLAY&lt;/b&gt;: Plays the voice.&#x27;,
+      &quot;&lt;b&gt;HOME&lt;/b&gt;: Deletes the whole track.&quot;
+    ], aria: &quot;Fm-1 front panel&quot;, unused: &quot;Not used in this firmware&quot;
   };
   var FR = null;
   function setLang(l) {
@@ -1491,77 +1480,6 @@ var LINKS = { hub: "https://thefirmwarehub.com/#fw-arpwav09", instagram: "https:
 function brand(t) {
   return t.replace(/Arp ?Wav/gi, '<span class="brand"><span style="color:var(--arp)">ARP</span> <span style="color:var(--wav)">WAV</span></span>').replace(/(?<![A-Za-z])[Ff]irmware(?![A-Za-z])/g, 'FirmWare');
 }
-/* The three voices: the text is the author's, voice by voice. */
-var VOICES = [
-  { id: "ARP", c: "var(--arp)", hex: "#ff7dcd", name: "ARP", tag: "Arpégiateur", p: [
-    "Allume le Fm-1, tu es sur la voix ARP. Pose tes doigts sur les touches du Fm-1, l’Arpégiateur joue automatiquement. Tourne les knobs du Fm-1. Suis la progression des effets et expérimente."],
-    tip: "Note : ARP sonne bien même sans théorie musicale. Tu peux appuyer sur plusieurs touches au hasard, laisse-toi surprendre. Les touches appuyées pour former l’Arp restent éclairées.",
-    A: ["DELAY", "RANGE", "CUTOFF", "RUSH"], B: null },
-  { id: "WAV", c: "var(--wav)", hex: "#70aaff", name: "WAV", tag: "Drone", p: [
-    "Passe sur la voix WAV en tournant le knob PRESET. Joue les notes de manière libre. Le son se prolonge à l’infini tant que tu n’appuies pas sur une autre touche. La tension s’installe, et semble venir équilibrer l’Arp, qui continue à t’hypnotiser. Suis la progression des effets pour piloter un engin spatial."],
-    tip: "Regarde, les touches qui composent ton Arp sont toujours éclairées. Appuie sur la première touche, tu seras en harmonie avec l’Arp. Laisse durer, et appuie sur une autre des touches éclairées.",
-    A: ["DRIVE", "FM", "FOLD", "PULSE"], B: null },
-  { id: "DFX", c: "var(--dfx)", hex: "#b36bff", name: "DFX", tag: "Ghost Radio", p: [
-    "Ici, ne cherche pas à jouer les touches du Fm-1, elles sont désactivées. Tourne juste les knobs. Balaie la fréquence de cette vieille radio avec TUNE. Si quelque chose t’accroche, affine avec FINE, et tu découvriras d'étranges sons cachés."],
-    tip: "Amuse toi juste si tu veux, mais tu peux aussi te servir de DFX comme générateur de texture, et ainsi rendre l'expérience paranormale.",
-    A: ["TUNE", "FINE", "DRIFT", "NOISE"], B: null }
-];
-
-(function () {
-  var panel = document.getElementById("panel"), st = document.getElementById("stations"), needle = document.getElementById("needle"), dial = document.getElementById("dial");
-  var cur = 0, scope = null, burst = 0;
-  function knobs(row) { return row.map(function (n, i) { return '<span class="k"><i style="--d:-' + (i * 1.3 + 0.4).toFixed(1) + 's"></i>' + n + '</span>'; }).join(""); }
-  VOICES.forEach(function (v, i) {
-    var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.id = "tab-" + v.id; b.style.setProperty("--c", v.c);
-    b.innerHTML = v.id + "<small>" + v.tag + "</small>";
-    b.addEventListener("click", function () { show(i); });
-    b.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") show((cur + 1) % VOICES.length, true); else if (e.key === "ArrowLeft") show((cur + VOICES.length - 1) % VOICES.length, true); });
-    st.appendChild(b);
-  });
-  var RED = "#ff2f7d";
-  var KEYS = { ARP: [/(?<![A-Za-zÀ-ÿ0-9])(FX|A|B)(?![A-Za-zÀ-ÿ0-9])/g, "var(--arp)"], WAV: [/(?<![A-Za-zÀ-ÿ0-9])(B|PRESETS?)(?![A-Za-zÀ-ÿ0-9])/g, "var(--wav)"], DFX: [/(?<![A-Za-zÀ-ÿ0-9])(TUNE|FINE|DRIFT|NOISE|Ghost)(?![A-Za-zÀ-ÿ0-9])/g, "var(--dfx)"] };
-  function paint(t, id) {
-    t = brand(t);
-    t = t.replace(/(?<![A-Za-zÀ-ÿ0-9])(ARP|WAV|DFX|Arp|Wav)(?![A-Za-zÀ-ÿ0-9])/g, function (m) { var k = m.toUpperCase(); return '<span style="color:var(--' + k.toLowerCase() + ')">' + m + '</span>'; });
-    var K = KEYS[id]; if (K) t = t.replace(K[0], function (m) { return '<span style="color:' + K[1] + '">' + m + '</span>'; });
-    return t;
-  }
-  function show(i, focus) {
-    var v = VOICES[i]; cur = i; burst = 18;
-    Array.prototype.forEach.call(st.children, function (b, k) { b.setAttribute("aria-selected", String(k === i)); b.tabIndex = k === i ? 0 : -1; });
-    if (focus) st.children[i].focus();
-    needle.style.left = (100 / (2 * VOICES.length) * (2 * i + 1)) + "%"; dial.style.setProperty("--c", v.c);
-    panel.style.setProperty("--c", v.c); panel.setAttribute("aria-labelledby", "tab-" + v.id);
-    panel.innerHTML = '<div class="big" aria-hidden="true">' + String(i + 1).padStart(2, "0") + '</div><div class="grid"><div><h3>' + v.name + '</h3><p class="tag">' + v.tag + '</p><div class="txt">' + v.p.map(function (t) { return "<p>" + paint(t, v.id) + "</p>"; }).join("") + (v.tip ? '<p class="tip">' + paint(v.tip, v.id) + '</p>' : '') + '</div></div>' +
-      '<div class="side"><canvas class="scope" id="scope" width="680" height="260" aria-hidden="true"></canvas><div class="pages"><div class="pg"><b>' + (v.B ? "A" : "") + '</b>' + knobs(v.A) + '</div>' + (v.B ? '<div class="pg"><b>B</b>' + knobs(v.B) + '</div><p class="pgnote">' + (document.documentElement.lang === "en" ? "<b>FX</b>: from page <b>A</b> to page <b>B</b>" : "<b>FX</b> : de la page <b>A</b> à la page <b>B</b>") + '</p>' : "") + '</div></div></div>';
-    scope = document.getElementById("scope");
-  }
-  /* an oscilloscope per voice: ARP climbs a stepped arpeggio, WAV beats two close saws, DFX is a station drifting in noise */
-  function sig(id, x, t) {
-    var w = x * 6.2832, s = 0;
-    if (id === "ARP") { var st4 = [1, 1.25, 1.5, 2, 1.5, 1.25][Math.floor((x * 6 + t * 3) % 6)]; s = Math.sin(w * 3 * st4 + t * 2) * (0.35 + 0.5 * Math.exp(-((x * 6 + t * 3) % 1) * 3)); }
-    else if (id === "WAV") { s = 0.5 * Math.sin(w * 2 + t * 2) + 0.5 * Math.sin(w * 2.06 + t * 2.3); s = Math.max(-1, Math.min(1, s * 1.3)) * 0.8; }
-    else { var n = (Math.random() - 0.5), lock = 0.5 + 0.5 * Math.sin(t * 0.7); s = n * (1 - lock) * 0.9 + Math.sin(w * 5 + t * 3) * lock * 0.65; }
-    return s;
-  }
-  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function draw(ms) {
-    if (scope && scope.isConnected) {
-      var cx = scope.getContext("2d"), W = scope.width, H = scope.height, v = VOICES[cur], t = ms / 1000;
-      cx.fillStyle = "rgba(7,9,32,0.35)"; cx.fillRect(0, 0, W, H);
-      cx.strokeStyle = "rgba(120,130,255,.14)"; cx.lineWidth = 1; cx.beginPath();
-      for (var g = 1; g < 8; g++) { cx.moveTo(g * W / 8, 0); cx.lineTo(g * W / 8, H); } for (g = 1; g < 4; g++) { cx.moveTo(0, g * H / 4); cx.lineTo(W, g * H / 4); } cx.stroke();
-      cx.strokeStyle = v.hex; cx.lineWidth = 2.2; cx.shadowColor = v.hex; cx.shadowBlur = 10; cx.beginPath();
-      for (var x = 0; x <= W; x += 3) { var y = H / 2 - sig(v.id, x / W, t) * H * 0.4 + (burst > 0 ? (Math.random() - 0.5) * burst * 2.2 : 0); if (x) cx.lineTo(x, y); else cx.moveTo(x, y); }
-      cx.stroke(); cx.shadowBlur = 0; if (burst > 0) burst -= 1;
-    }
-    if (!still) requestAnimationFrame(draw);
-  }
-  window.__showVoice = function () { show(cur); };
-  show(0);
-  requestAnimationFrame(draw);
-})();
-
 /* the signal beside the title: a flat line, one spike, a bright trace that travels along it */
 (function () {
   var c = document.getElementById("sigline"); if (!c) return;
@@ -1602,42 +1520,27 @@ var VOICES = [
 var EN = {
   top: 'FirmWare <span style="color:var(--arp)">M-Vave-Fm-1</span>',
   i1: "ARP WAV is a minimalist and instinctive FirmWare, for the Fm-1.<br>If you like Kavinsky and John Carpenter, you’re in the right place.",
-  i3: "I disabled several keys of the Fm-1.<br>Experiment with the three voices.<br>No sound preset here. You play with the Fm-1’s signal in real time.",
+  i3: "This FirmWare is a minimalist, straightforward SynthWave Kit. I disabled several keys of the Fm-1.<br>Don’t rack your brain over functions, menus, submenus, etc. No sound presets.<br>Modulate the Fm-1’s signal in real time. Experiment, turn the knobs, and head for the 80’s.",
   i4: 'Three voices.<br><span style="color:var(--arp)">ARP</span> / <span style="color:var(--wav)">WAV</span> / <span style="color:var(--dfx)">DFX</span>.',
   hub: "Install on Fm-1",
-  k1: "The voices", h1: "Explore the 3 voices.",
   k2: "In the browser", h2: "The Fm-1, without the Fm-1.",
   c1: "Oh, I almost forgot: there’s no saving here. You live the experience, and it disappears when you switch off. Little by little, you’ll make my FirmWare your own, and you’ll stop thinking about what you’re doing. It all becomes improvisation and free experimentation. That’s how I designed Arp Wav.",
   c3: "You can follow Arp Wav on Instagram and YouTube.",
   c5: "I wish you a great experience with Arp Wav, carried by the analog sound of the synth, and the strange noises you will probably come across !",
   f1: "FirmWare base: Dinghy"
 };
-var VOICES_EN = {
-  ARP: { tag: "Arpeggiator", p: ["Turn the Fm-1 on, you’re on the ARP voice. Put your fingers on the Fm-1’s keys, the Arpeggiator plays by itself. Turn the Fm-1’s knobs. Follow the progression of the effects and experiment."],
-    tip: "Note: ARP sounds good even without music theory. You can press several keys at random, let yourself be surprised. The keys you pressed to form the Arp stay lit." },
-  WAV: { tag: "Drone", p: ["Switch to the WAV voice by turning the PRESET knob. Play the notes freely. The sound goes on forever until you press another key. The tension builds, and seems to balance the Arp, which keeps hypnotizing you. Follow the progression of the effects to pilot a spaceship."],
-    tip: "Look, the keys that make up your Arp are always lit. Press the first key and you’ll be in harmony with the Arp. Let it ring, then press another of the lit keys." },
-  DFX: { tag: "Ghost Radio", p: [
-    "Here, don’t try to play the FM-1 keys, they’re deactivated. Just turn the knobs. Sweep the frequency with TUNE. If something catches your ear, fine-tune with FINE, and you’ll discover strange hidden sounds."],
-    tip: "Have fun just if you want, but you can also use DFX as a texture generator, and make the experience paranormal." }
-};
 var PAGE_EN = { lang: "en", aria: "My Instagram", fm1: "Three voices" };
 (function () {
   var cache = {}, cur = "fr", emu = document.getElementById("emu"), ig = document.getElementById("ig");
   [].forEach.call(document.querySelectorAll("[data-i]"), function (el) { cache[el.getAttribute("data-i")] = el.innerHTML; el.innerHTML = brand(el.innerHTML); });
-  VOICES.forEach(function (v) { v.fr = { tag: v.tag, p: v.p, tip: v.tip }; });
   function sendLang() { try { emu.contentWindow.postMessage({ lang: cur }, "*"); } catch (e) {} }
   function apply(l, redraw) {
     cur = l;
     [].forEach.call(document.querySelectorAll("[data-i]"), function (el) { var k = el.getAttribute("data-i"); el.innerHTML = brand(l === "en" ? EN[k] : cache[k]); });
-    VOICES.forEach(function (v) { var t = l === "en" ? VOICES_EN[v.id] : v.fr; v.tag = t.tag; v.p = t.p; v.tip = t.tip; });
-    [].forEach.call(document.querySelectorAll(".stations button, #stations button"), function (b, i) { b.innerHTML = VOICES[i].id + "<small>" + VOICES[i].tag + "</small>"; });
     document.documentElement.lang = l;
-    var ids = ["Les trois voix", "The three voices"]; document.getElementById("stations").setAttribute("aria-label", l === "en" ? ids[1] : ids[0]);
     ig.setAttribute("aria-label", l === "en" ? "My Instagram" : "Mon Instagram"); ig.title = ig.getAttribute("aria-label");
     emu.title = l === "en" ? "Fm-1 emulator" : "Émulateur du Fm-1";
     [].forEach.call(document.querySelectorAll(".lang button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-l") === l)); });
-    if (window.__showVoice) window.__showVoice();
     sendLang(); [100, 400, 1200].forEach(function (d) { setTimeout(function () { if (window.__fit) window.__fit(); }, d); });
   }
   [].forEach.call(document.querySelectorAll(".lang button"), function (b) { b.addEventListener("click", function () { var l = b.getAttribute("data-l"); apply(l); try { localStorage.setItem("lang", l); } catch (e) {} }); });

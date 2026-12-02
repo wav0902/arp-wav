@@ -7,7 +7,7 @@
 <title>ARP WAV Émulateur</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@500;600&family=Nunito:wght@700;800&family=IBM+Plex+Sans:wght@400&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
-/* Layout: the FM-1 drawn from its photo (1000 x 613): knobs top, screen centre, 12 buttons right, 27 keys along the bottom.
+/* Layout: the Fm-1 drawn from its photo (1000 x 613): knobs top, screen centre, 12 buttons right, 27 keys along the bottom.
    Colours are sampled from that photo. The page around it is a dark ground. */
 :root {
   color-scheme: dark;
@@ -136,23 +136,22 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
 <body>
 <main>
   <div class="row2">
-    <button class="go" id="start">FM-1 OFF</button>
-    <span class="hint" id="hint">Allume le FM-1.<br>Clique sur le bouton <b>FM-1 OFF</b></span>
+    <button class="go" id="start">Fm-1 OFF</button>
+    <span class="hint" id="hint">Allume le Fm-1.<br>Clique sur le bouton <b>Fm-1 OFF</b></span>
   </div>
 
-  <div class="stage"><div class="device" id="device" aria-label="Façade du FM-1"></div></div>
+  <div class="stage"><div class="device" id="device" aria-label="Façade du Fm-1"></div></div>
 
   <div class="legend">
-    <span><b>MASTER</b> : volume général.</span>
+    <span><b>MASTER</b> : Volume général.</span>
     <span><b>SELECT</b> : BPM.</span>
-    <span><b>PRESETS</b> : choix des voix.</span>
-    <span><b>ALGORITHM</b> : volume de chaque voix.</span>
-    <span><b>OCT-</b> / <b>OCT+</b> : trois octaves différents.</span>
-    <span><b>KNOB 1 à 4</b> : jeu sur les voix.</span>
-    <span><b>EDIT</b> : supprime le dernier Record.</span>
-    <span><b>REC</b> : record la voix.</span>
-    <span><b>PLAY</b> : play la voix.</span>
-    <span><b>HOME</b> : supprime tout le Track.</span>
+    <span><b>PRESETS</b> : <i class="vc" style="color:#ff7dcd">ARP</i> <i class="vc" style="color:#fff">/</i> <i class="vc" style="color:#70aaff">WAV</i> <i class="vc" style="color:#fff">/</i> <i class="vc" style="color:#b36bff">DFX</i>.</span>
+    <span><b>ALGORITHM</b> : Volume de chaque voix.</span>
+    <span><b>KNOB 1 à 4</b> : Jeu sur les voix.</span>
+    <span><b>EDIT</b> : Supprime le dernier record.</span>
+    <span><b style="color:#ff9ad8">REC</b> : Record la voix.</span>
+    <span><b style="color:#ff7dcd">PLAY</b> : Play la voix.</span>
+    <span><b>HOME</b> : Supprime tout le track.</span>
   </div>
 </main>
 
@@ -998,7 +997,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
     if (ctx.resume) ctx.resume();
   }
 
-  /* ---------- UI: the FM-1 front panel (units: a 1000 x 613 picture) ---------- */
+  /* ---------- UI: the Fm-1 front panel (units: a 1000 x 613 picture) ---------- */
   var $ = function (id) { return document.getElementById(id); };
   var dev = $("device");
   function mk(tag, cls, html) { var e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; }
@@ -1081,7 +1080,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
     el.style.left = ((cx - 60) / 10) + "%"; el.style.top = ((cy - 55) / 6.13) + "%"; dev.appendChild(el);
     var span = max - min, st = Math.max(1, span / 25), y0 = 0, v0 = 0, id = null, lastT = 0;
     function tuneKnob() { return S.part === 2 && label === "KNOB4"; }
-    function stp() { if (!tuneKnob()) return st; var now = Date.now(), fast = now - lastT < 90; lastT = now; return fast ? 3 : 1; }      /* the FM-1 has detents: slowly, one by one; fast, by three */
+    function stp() { if (!tuneKnob()) return st; var now = Date.now(), fast = now - lastT < 90; lastT = now; return fast ? 3 : 1; }      /* the Fm-1 has detents: slowly, one by one; fast, by three */
     function setv(v) { set(Math.max(min, Math.min(max, Math.round(v)))); }
     el.addEventListener("pointerdown", function (e) { e.preventDefault(); id = e.pointerId; y0 = e.clientY; v0 = get(); el.setPointerCapture(id); el.focus(); });
     el.addEventListener("pointermove", function (e) { if (e.pointerId === id) setv(v0 + (y0 - e.clientY) * span / (tuneKnob() ? px * 3 : px)); });
@@ -1096,7 +1095,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
     };
     knobs.push(el); return el;
   }
-  function staticKnob(cx, cy, label) {          /* on the FM-1 but not used in this firmware: nothing happens when you click */
+  function staticKnob(cx, cy, label) {          /* on the Fm-1 but not used in this firmware: nothing happens when you click */
     var el = mk("div", "knob"); el.setAttribute("aria-label", label); el.style.cursor = "default"; el.style.pointerEvents = "none";
     el.innerHTML = '<span class="kl">' + label + "</span>" + knobSvg() + '<span class="v"></span>';
     el.style.left = ((cx - 60) / 10) + "%"; el.style.top = ((cy - 55) / 6.13) + "%"; dev.appendChild(el);
@@ -1230,14 +1229,14 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
         if (t >= END) { clearInterval(iv); $("splash").classList.add("off"); }
       }, 40);
     }
-    dmc.fillStyle = "#000"; dmc.fillRect(0, 0, 240, 240);     /* off: everything black until the FM-1 is switched on */
+    dmc.fillStyle = "#000"; dmc.fillRect(0, 0, 240, 240);     /* off: everything black until the Fm-1 is switched on */
     window.__splash = run;
   })();
 
   function wake() {
     try { if (!ctx) startAudio(); else if (ctx.state === "suspended") ctx.resume(); } catch (e) {}
     if (!window.__lit) { window.__lit = 1; fxDraw(); window.__splash(); }
-    $("start").classList.add("on"); $("hint").classList.add("off"); $("start").textContent = "FM-1 ON";
+    $("start").classList.add("on"); $("hint").classList.add("off"); $("start").textContent = "Fm-1 ON";
   }
   $("start").addEventListener("click", wake);
   $("start").addEventListener("touchend", function (e) { e.preventDefault(); wake(); });
@@ -1246,19 +1245,18 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
 /* language: FR by default; the page tells us with postMessage({lang}) or ?lang=en */
 (function () {
   var EN = {
-    hint: "Turn the FM-1 on.<br>Click the <b>FM-1 OFF</b> button",
+    hint: "Turn the Fm-1 on.<br>Click the <b>Fm-1 OFF</b> button",
     legend: [
-      "<b>MASTER</b>: overall volume.",
+      "<b>MASTER</b>: Overall volume.",
       "<b>SELECT</b>: BPM.",
-      "<b>PRESETS</b>: choice of voices.",
-      "<b>ALGORITHM</b>: volume of each voice.",
-      "<b>OCT-</b> / <b>OCT+</b>: three different octaves.",
-      "<b>KNOB 1 to 4</b>: play with the voices.",
-      "<b>EDIT</b>: deletes the last record.",
-      "<b>REC</b>: records the voice.",
-      "<b>PLAY</b>: plays the voice.",
-      "<b>HOME</b>: deletes the whole track."
-    ], aria: "FM-1 front panel", unused: "Not used in this firmware"
+      '<b>PRESETS</b>: <i class="vc" style="color:#ff7dcd">ARP</i> <i class="vc" style="color:#fff">/</i> <i class="vc" style="color:#70aaff">WAV</i> <i class="vc" style="color:#fff">/</i> <i class="vc" style="color:#b36bff">DFX</i>.',
+      "<b>ALGORITHM</b>: Volume of each voice.",
+      "<b>KNOB 1 to 4</b>: Play with the voices.",
+      "<b>EDIT</b>: Deletes the last record.",
+      '<b style="color:#ff9ad8">REC</b>: Records the voice.',
+      '<b style="color:#ff7dcd">PLAY</b>: Plays the voice.',
+      "<b>HOME</b>: Deletes the whole track."
+    ], aria: "Fm-1 front panel", unused: "Not used in this firmware"
   };
   var FR = null;
   function setLang(l) {
