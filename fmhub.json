@@ -1,13 +1,5 @@
 {
-  "what": "ARP WAV is a minimalist and instinctive FirmWare, for the Fm-1.
-If you like Kavinsky and John Carpenter, you’re in the right place.
-
-This FirmWare is a minimalist, straightforward SynthWave Kit. I disabled several keys of the Fm-1.
-Don’t rack your brain over functions, menus, submenus, etc. No sound presets.
-Modulate the Fm-1’s signal in real time. Experiment, turn the knobs, and head for the 80’s.
-
-Three voices.
-ARP / WAV / DFX.",
+  "what": "ARP WAV is a minimalist and instinctive FirmWare, for the Fm-1. If you like Kavinsky and John Carpenter, you’re in the right place. This FirmWare is a minimalist, straightforward SynthWave Kit. I disabled several keys of the Fm-1. Don’t rack your brain over functions, menus, submenus, etc. No sound presets. Modulate the Fm-1’s signal in real time. Experiment, turn the knobs, and head for the 80’s.- Three voices. ARP / WAV / DFX.",
   "author": "Wav.09.02",
   "kinds": ["synth"],
   "play": "https://wav0902.github.io/arp-wav",
