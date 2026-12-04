@@ -1,16 +1,18 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* ARP WAV 09: a minimal synth for the FM-1, built on Dinghy. No presets, no saves: switch on, turn the knobs.
+/* ARP WAV: a minimal, instinctive synth for the FM-1, built on Dinghy. No presets, no saves: switch on, turn the knobs.
  *
- *   PRESETS             three voices, left to right: ARP, WAV, A09 (the keys, the knobs and the volume act on that voice)
- *   KEYS (all 27)       ARP: hold a chord and let go, it keeps arpeggiating (latch). WAV: a drone, until the next key.
- *   KNOB 1..4           ARP  delay, range, cutoff, rush        (clean: never saturated)
- *                       WAV  drive, fm, fold, pulse            (soft at first, then a spaceship that tears itself apart)
- *                       A09  tune, fine, drift, noise          (a radio: four of seventeen stations are drawn at every power-on)
- *   ALGORITHM           volume of the voice     MASTER  the original master volume
- *   HOME                stop everything (the echoes die away)
+ *   PRESETS             three voices, left to right: ARP, WAV, DFX (the keys, the knobs and the volume act on that voice)
+ *   KEYS (all 27)       ARP: the keys you hold are arpeggiated; with REC on, the chord you play latches.
+ *                       WAV: a bass played by hand; with REC on, 64 steps are recorded and loop.  DFX: kick, snare, hat under the fingers.
+ *   KNOB 1..4           ARP  delay, range, cutoff, rush
+ *                       WAV  env mod, decay, reso, cutoff
+ *                       DFX  kick, snare, hi-hat, FX (a radio: four of seventeen stations are drawn at every power-on)
+ *   ALGORITHM           volume of the voice     MASTER  the original master volume     SELECT  the tempo (BPM)
+ *   REC / PLAY / EDIT   record the voice / play-stop / delete the last record      OCT- / OCT+  the octave of ARP and WAV
+ *   HOME                delete the whole track, every knob back to its start (the echoes die away)
  *
  * Integers only (no FPU, no libgcc). The tables are in acid_tables.h. */
-#define APP_NAME "ARP WAV 09"
+#define APP_NAME "ARP WAV"
 static void app_idle(void) {}
 #define LCD_IDLE app_idle
 #include "platform.c"
@@ -41,6 +43,7 @@ static volatile int32_t b_gate;
 static volatile uint32_t d_len = 6014u;         /* frames per drum 16th */
 static volatile uint32_t s_off = 1u;            /* A09: silent until its knobs are touched */
 static volatile uint32_t f_off = 1u;            /* X02: silent until its knobs are touched (and after HOME) */
+static volatile uint32_t b_lit_ms[16], a_lit_ms[8];   /* the screen: when a bass square / an arp square last sounded (fm1_ms) */
 static volatile uint32_t f_rst;                 /* HOME: X02 forgets its sounds */
 /* SEQ: the notes are written by the main loop, played by the ISR */
 static volatile uint8_t sq[16], sqk[16];        /* note (with octave), key (for the LED) */
@@ -217,6 +220,7 @@ static void arp_step(void)                      /* the next step of the latched 
     if (!m) return;
     while (t) { n += t & 1u; t >>= 1; }
     s = LA.pos++;
+    a_lit_ms[(s >> 1) & 7u] = fm1_ms;
     R = 2u + ((P[5] * 3u) >> 7); M = R * n; per = 2u * M - 2u; q = s % per; i = q < M ? q : per - q;
     if (a_mode) i = M - 1u - i;
     j = i % n; up = 12u * (i / n);
@@ -1193,6 +1197,349 @@ static int32_t x_sample(void)
 
 
 
+/* ================================================================================================================
+ * ARP WAV, the three voices as in the emulator: ARP (above), WAV: a bass played by hand and recorded, DFX: a drum
+ * pattern from three knobs, and the radio on its 4th knob. The keys and REC / PLAY / EDIT / HOME reach the ISR as
+ * events (the main loop is the only writer of the ring, the ISR the only reader): the ISR owns the clock.
+ * ============================================================================================================ */
+#define EV_PLAY 64u
+#define EV_EDIT 65u
+#define EV_REC 66u
+#define EV_HOME 67u
+#define EV_REL 68u
+static volatile uint32_t ev_q[32], ev_w, ev_r;
+static volatile uint32_t cur_tg;                /* the voice on the screen: 0 ARP, 1 WAV, 4 DFX (the main loop writes it) */
+static volatile int32_t boct = -1;              /* WAV's octave, -2..0 (the main loop writes it) */
+static volatile uint32_t ui_T, ui_rk, ui_rt0, ui_rlen, ui_done, ui_pos, ui_play = 1u, ui_has, ui_arm, ui_cap;   /* for the screen: the ISR writes them */
+static void ev_post(uint32_t e)
+{
+    uint32_t w = ev_w;
+    if (w - ev_r >= 31u) return;
+    ev_q[w & 31u] = e;
+    ev_w = w + 1u;
+}
+
+static int32_t tanhq(int32_t x)                 /* tanh of a Q15 number (up to 4.0 and beyond: it is 1), Q15 */
+{
+    uint32_t at = (uint32_t)(x < 0 ? -x : x), ti;
+    int32_t th;
+    if (at >= 131072u) th = 32767; else { ti = at >> 9; th = TANHQ[ti] + (((TANHQ[ti + 1u] - TANHQ[ti]) * (int32_t)(at & 511u)) >> 9); }
+    return x < 0 ? -th : th;
+}
+
+/* ---- WAV: the bass. Three oscillators (two saws, a sub square), a 4-pole ladder filter with its envelope, a plucky amp. */
+static const uint16_t BK8[128] = {0,22,38,52,66,79,91,103,115,126,137,148,159,169,180,190,200,210,220,230,239,249,258,268,277,286,295,304,313,322,331,340,348,357,366,374,383,391,400,408,417,425,433,441,450,458,466,474,482,490,498,506,514,522,530,537,545,553,561,568,576,584,591,599,607,614,622,629,637,644,652,659,667,674,681,689,696,703,711,718,725,732,740,747,754,761,768,776,783,790,797,804,811,818,825,832,839,846,853,860,867,874,881,888,895,901,908,915,922,929,936,942,949,956,963,969,976,983,990,996,1003,1010,1016,1023,1030,1036,1043,1050};   /* the resonance: 4.1 (x/127)^0.8 in Q8 */
+typedef struct {
+    uint32_t ph1, ph2, ph3, inc, id;
+    int32_t a, fe, s1, s2, s3, s4, vel8, gc, gcnt, live, gain8, k8, drv8, vg8, sus, rA, rF, rR, base_c, eo8, pf[4];
+    uint8_t on, gate, atk, lng, frz, cc;
+} bv_t;
+static bv_t BV[3];
+static uint32_t bv_id;
+static bv_t *bv_trig(uint32_t note, int32_t vel8, int32_t gcnt, int32_t live)
+{
+    bv_t *v = 0, *b = 0, *g = 0;
+    uint32_t i;
+    for (i = 0; i < 3u; i++) {
+        bv_t *c = &BV[i];
+        if (!c->on) { v = c; break; }
+        if (!c->gate) { if (!b || c->a < b->a) b = c; } else if (!g || c->a < g->a) g = c;
+    }
+    if (!v) v = b ? b : g;
+    if (!v->on) { v->s1 = v->s2 = v->s3 = v->s4 = 0; v->a = 0; }
+    v->frz = 0; v->lng = 0; v->on = 1; v->inc = note_inc(note);
+    v->fe = (13107 + ((vel8 * 19661) >> 8)) << 15;                  /* 0.4 + 0.6 vel, Q30 */
+    v->atk = 1; v->gate = 1; v->gcnt = gcnt; v->live = live; v->vel8 = vel8; v->id = ++bv_id; v->cc = 0;
+    return v;
+}
+static void bv_block(void)                      /* every 32 frames: the times and the filter of each sounding note */
+{
+    uint32_t i;
+    for (i = 0; i < 3u; i++) {
+        bv_t *v = &BV[i];
+        uint32_t em, dc, rs, cu, ms, sm;
+        if (!v->on) continue;
+        if (v->frz) { em = (uint32_t)v->pf[0]; dc = (uint32_t)v->pf[1]; rs = (uint32_t)v->pf[2]; cu = (uint32_t)v->pf[3]; }
+        else { em = P[12]; dc = P[13]; rs = P[14]; cu = P[15]; }
+        if (em > 127u) em = 127u;
+        if (dc > 127u) dc = 127u;
+        if (rs > 127u) rs = 127u;
+        if (cu > 127u) cu = 127u;
+        ms = 50u + 1600u * dc * dc / 16129u;                         /* the amp's time: 50 ms .. 1.65 s */
+        v->rA = (int32_t)RT(ms); v->rF = (int32_t)RT(ms * 4u / 5u);
+        ms = v->lng ? 1100u : 30u + 350u * dc / 127u;                /* the release (HOME: a long fade) */
+        v->rR = (int32_t)RT(ms);
+        sm = dc * 8u / 5u; if (sm > 127u) sm = 127u;                 /* the sustain: 1.6 d, at most 1 */
+        v->sus = (int32_t)((uint32_t)(E30 / 127) * sm);
+        v->base_c = (int32_t)(9625u * cu / 127u);                    /* 50 Hz * 260^(x/127), in cents */
+        v->eo8 = (int32_t)(77u + 1152u * em / 127u);                 /* the filter's envelope: 0.3 .. 4.8 octaves, Q8 */
+        v->k8 = (int32_t)BK8[rs];
+        v->gain8 = (int32_t)((256u + ((uint32_t)v->k8 * 90u >> 8)) * 410u >> 8);   /* (1 + 0.35 k) 1.6 */
+        v->drv8 = (int32_t)(307u + 128u * cu * cu / 16129u);
+        v->vg8 = 256 + (int32_t)(((em + dc + rs + cu) * 310u) >> 10) - 103;   /* louder or softer as the four knobs go away from where they start */
+        if (v->vg8 < 90) v->vg8 = 90;
+    }
+}
+static int32_t bv_sample(void)                  /* the sum of the bass notes, Q15 (1.0 = 32768) */
+{
+    int32_t sum = 0;
+    uint32_t i;
+    for (i = 0; i < 3u; i++) {
+        bv_t *v = &BV[i];
+        int32_t x, u, vo;
+        if (!v->on) continue;
+        if (v->gcnt > 0 && --v->gcnt == 0) v->gate = 0;
+        if (v->gate) {
+            if (v->atk) { v->a += 12174000; if (v->a >= E30) { v->a = E30; v->atk = 0; } }      /* 2 ms attack */
+            else v->a += (int32_t)(((int64_t)(v->sus - v->a) * v->rA) >> 24);
+        } else {
+            v->atk = 0;
+            v->a -= (int32_t)(((int64_t)v->a * v->rR) >> 24);
+            if (v->a < 429497) { v->on = 0; continue; }
+        }
+        v->fe -= (int32_t)(((int64_t)v->fe * v->rF) >> 24);
+        v->ph1 += v->inc; v->ph2 += v->inc + ((v->inc * 21u) >> 12); v->ph3 += v->inc >> 1;
+        x = ((((int32_t)v->ph1 >> 16) * 14746) + (((int32_t)v->ph2 >> 16) * 14746) + (((int32_t)v->ph3 < 0 ? -32767 : 32767) * 11469)) >> 15;
+        if ((v->cc++ & 7u) == 0u) {                                   /* the filter's cutoff, every 8 frames */
+            int32_t cents = v->base_c + (int32_t)(((int64_t)(v->fe >> 15) * v->eo8 * 1200) >> 23);
+            uint32_t fc = (uint32_t)(((uint64_t)pw2(cents) * 50u) >> 16), X, den;
+            if (fc > 14000u) fc = 14000u;
+            X = fc * 9338u / 1000u;                                  /* 2 pi fc / 44100, Q16 */
+            den = 12u * 65536u + 6u * X + (uint32_t)(((uint64_t)X * X) >> 16);
+            v->gc = (int32_t)((12u * X * 256u) / (den >> 7));        /* 1 - e^-x, as 12x / (12 + 6x + x^2): Q15 */
+            if (v->gc > 24576) v->gc = 24576;
+        }
+        u = tanhq(((x * v->drv8) >> 8) - ((v->k8 * v->s4) >> 8));
+        v->s1 += (v->gc * (u - v->s1)) >> 15;
+        v->s2 += (v->gc * (v->s1 - v->s2)) >> 15;
+        v->s3 += (v->gc * (v->s2 - v->s3)) >> 15;
+        v->s4 += (v->gc * (v->s3 - v->s4)) >> 15;
+        vo = tanhq(((((v->s4 * (v->a >> 15)) >> 15) * v->gain8) >> 8));
+        vo = (vo * v->vel8) >> 8;
+        sum += (vo * v->vg8) >> 8;
+    }
+    return sum;
+}
+
+/* ---- DFX: the drums, calculated (no samples): a kick, a snare, a hat */
+typedef struct { uint8_t on, kind; int32_t vel8, pe, ta, na, ma, nl1, nl2, mh, mh2; uint32_t ph, mph[6], age; } dv_t;
+static dv_t DVN[6];
+static uint32_t dseed = 12345u;
+static const uint32_t HATINC[6] = {20650894u, 30644235u, 37195762u, 52593358u, 54344457u, 80520370u};   /* six squares: 310 Hz x (0.684, 1.015, 1.232, 1.742, 1.8, 2.667) */
+#define DV_EPS 536871                           /* 0.0005 of a full level, Q30 */
+static void drum_hit(uint32_t kind, int32_t vel8)
+{
+    dv_t *v = 0;
+    uint32_t i;
+    for (i = 0; i < 6u; i++) if (!DVN[i].on) { v = &DVN[i]; break; }
+    if (!v) { v = &DVN[0]; for (i = 1; i < 6u; i++) if (DVN[i].age > v->age) v = &DVN[i]; }
+    v->on = 1; v->kind = (uint8_t)kind; v->vel8 = vel8; v->ph = 0; v->pe = E30; v->nl1 = 0; v->nl2 = 0; v->mh = 0; v->mh2 = 0; v->age = 0;
+    for (i = 0; i < 6u; i++) v->mph[i] = 0;
+    if (kind == 0u) { v->ta = 1234833000; v->na = 429496730; v->ma = 0; }           /* kick: a round body that falls fast, a click */
+    else if (kind == 1u) { v->ta = 1020054733; v->na = 1020054733; v->ma = 0; }     /* snare: a body and a bright crack */
+    else { v->ta = 0; v->na = 1825361100; v->ma = E30; }                            /* hat: metal and air */
+}
+static int32_t dv_sample(void)                  /* the sum of the drums, Q15 */
+{
+    int32_t sum = 0;
+    uint32_t i;
+    for (i = 0; i < 6u; i++) {
+        dv_t *v = &DVN[i];
+        int32_t s = 0;
+        if (!v->on) continue;
+        if (v->ta > DV_EPS) {
+            uint32_t f = v->kind == 0u ? 52u + (uint32_t)(((int64_t)168 * v->pe) >> 30) : 165u + (uint32_t)(((int64_t)50 * v->pe) >> 30);
+            edec(&v->pe, RT(30));
+            v->ph += f * 97392u;
+            s += (int32_t)(((int64_t)sn(v->ph) * (v->ta >> 15)) >> 15);
+            edec(&v->ta, v->kind == 0u ? RT(340) : RT(130));
+        }
+        if (v->na > DV_EPS) {
+            int32_t nz;
+            int32_t ghp = v->kind == 0u ? 2685 : v->kind == 1u ? 3321 : 23007, glp = v->kind == 0u ? 18830 : v->kind == 1u ? 19789 : 28902;
+            dseed = dseed * 1664525u + 1013904223u;
+            nz = (int32_t)dseed >> 16;
+            v->nl1 += (ghp * (nz - v->nl1)) >> 15;
+            v->nl2 += (glp * ((nz - v->nl1) - v->nl2)) >> 15;
+            s += (((v->nl2 * (v->na >> 15)) >> 15) * 13) >> 3;
+            edec(&v->na, v->kind == 0u ? RT(5) : v->kind == 1u ? RT(200) : RT(40));
+        }
+        if (v->ma > DV_EPS) {
+            int32_t ms = 0, h1;
+            uint32_t j;
+            for (j = 0; j < 6u; j++) { v->mph[j] += HATINC[j]; ms += (int32_t)v->mph[j] < 0 ? -4096 : 4096; }
+            v->mh += (20681 * (ms - v->mh)) >> 15;
+            h1 = ms - v->mh;
+            v->mh2 += (20681 * (h1 - v->mh2)) >> 15;
+            s += ((int32_t)(((int64_t)(h1 - v->mh2) * (v->ma >> 15)) >> 15) * 39) >> 3;
+            edec(&v->ma, RT(50));
+        }
+        v->age++;
+        if (v->ta <= DV_EPS && v->na <= DV_EPS && v->ma <= DV_EPS) { v->on = 0; continue; }
+        if (v->kind == 0u) s = (tanhq((s * 435) >> 8) * 274) >> 8;       /* the kick has a little drive, so it is heard on any speaker */
+        s = (((s * v->vel8) >> 8) * 294) >> 8;
+        sum += s;
+    }
+    return sum;
+}
+
+/* ---- the clock, the loop and the keys (ISR only) */
+typedef struct { uint8_t u, n, d, v, k; } bev_t;
+static bev_t bev[64];
+static uint32_t bev_n, bi_u[27], bi_from[27];   /* the notes of the bass loop (64 steps); a key still held: its step + 1, when it went down */
+static uint32_t T_now, st_cnt, gstep, pos16, step64, playing = 1u, rec_state, rec_arm, rec_ticks, rec_t0, a_live, a_cap_mask, a_cap, a_cap_t0;
+static bv_t *bp_v;
+static uint32_t bp_id;
+static uint32_t bgrp(uint32_t u) { return ((u + 64u - (bev_n ? bev[0].u : 0u)) & 63u) >> 2; }
+static void bev_ui(void)
+{
+    uint32_t i, m = 0;
+    for (i = 0; i < bev_n; i++) m |= 1u << (bgrp(bev[i].u));
+    ui_has = m;
+}
+static void bp_end(void)
+{
+    if (bp_v && bp_v->on && bp_v->id == bp_id) { bp_v->gate = 0; bp_v->gcnt = 0; bp_v->live = -1; }
+}
+static void bass_play(const bev_t *e)
+{
+    int32_t g = (int32_t)((uint32_t)e->d * step_len) - (int32_t)(step_len * 3u / 25u);
+    bv_t *v = bv_trig(e->n, e->v, g < 1 ? 1 : g, -1);
+    if (bp_v != v) bp_end();
+    bp_v = v; bp_id = v->id;
+    b_lit_ms[bgrp(e->u)] = fm1_ms;
+}
+static void drum_step(uint32_t p)
+{
+    static const uint8_t KO[4] = {0, 8, 4, 12};
+    uint32_t kn = P[24], sn_ = P[25], hn = P[26], kc = kn == 0u ? 0u : kn <= 42u ? 1u : kn <= 85u ? 2u : 4u, i, hit = 0;
+    for (i = 0; i < kc; i++) if (KO[i] == p) hit = 1;
+    if (hit) drum_hit(0, 256);
+    if (sn_ && (sn_ <= 42u ? p == 8u : (p == 4u || p == 12u))) drum_hit(1, 243);
+    if (hn) {
+        uint32_t hc = hn <= 42u ? 2u : hn <= 85u ? 4u : 16u;
+        if (hc == 16u || (hc == 4u && (p & 3u) == 2u) || (hc == 2u && (p == 6u || p == 14u))) drum_hit(2, (p & 3u) == 2u ? 256 : 179);
+    }
+}
+static void step_action(void)
+{
+    uint32_t i;
+    pos16 = gstep & 15u; step64 = gstep & 63u; gstep++;
+    if (playing) {
+        drum_step(pos16);
+        if (rec_state != 2u) for (i = 0; i < bev_n; i++) if (bev[i].u == step64) bass_play(&bev[i]);   /* the bass notes start on their step, exactly */
+    }
+}
+static void tick(void)
+{
+    if (rec_state == 2u && ++rec_ticks >= 64u) { rec_state = 0; ui_done = T_now + 24255u; }   /* 64 steps are written: the loop starts again */
+    step_action();
+}
+static uint32_t idle_all(void) { return !a_live && !a_cap_mask && !P[24] && !P[25] && !P[26] && !bev_n && !rec_state && !a_cap; }
+static void restart_clock(void) { gstep = 1; pos16 = 0; step64 = 0; st_cnt = 0; }   /* when nothing else plays, your first note is the first step of everything */
+static void key_down(uint32_t k)
+{
+    uint32_t tg = cur_tg, i;
+    if (tg == 1u) {                              /* the bass: played by hand, one note at a time */
+        for (i = 0; i < 3u; i++) if (BV[i].live >= 0) { BV[i].gate = 0; BV[i].live = -1; }
+        bv_trig((uint32_t)((int32_t)(KEY0 + k) - 12 + 12 * boct), 217, -1, (int32_t)k);
+        b_lit_ms[bgrp(step64)] = fm1_ms;
+        if (rec_arm && rec_state == 0u) {        /* REC is on: this first key starts 64 steps of recording */
+            if (!playing || idle_all()) { playing = 1u; restart_clock(); }
+            rec_arm = 0; rec_state = 2u; bev_n = 0; rec_t0 = T_now; rec_ticks = 0; bev_ui();
+        }
+        if (rec_state == 2u) {                   /* clean: the note goes to the nearest step, and lasts a whole number of steps */
+            uint32_t uq = (step64 + (st_cnt * 2u >= step_len ? 1u : 0u)) & 63u, j;
+            for (j = bev_n; j > 0u; j--) if (bev[j - 1u].u == uq) { for (i = j; i < bev_n; i++) bev[i - 1u] = bev[i]; bev_n--; }
+            if (bev_n < 64u) {
+                bev[bev_n].u = (uint8_t)uq; bev[bev_n].n = (uint8_t)((int32_t)(KEY0 + k) - 12 + 12 * boct); bev[bev_n].d = 1; bev[bev_n].v = 217; bev[bev_n].k = (uint8_t)k;
+                bev_n++;
+            }
+            bi_u[k] = uq + 1u; bi_from[k] = T_now; bev_ui();
+        }
+    } else if (tg == 0u) {                       /* the arp: it plays the keys you hold; with REC on, the chord you play now latches and keeps running */
+        if (rec_arm && !a_cap) {
+            if (!playing || idle_all()) { playing = 1u; restart_clock(); }
+            a_cap = 1u; a_cap_t0 = T_now; a_cap_mask = 0u;
+        }
+        if (a_cap) a_cap_mask |= 1u << k;
+        a_live |= 1u << k;
+        a_mask = a_live | a_cap_mask;
+    } else if (tg == 4u) drum_hit(k < 9u ? 0u : k < 18u ? 1u : 2u, 217);   /* the drums under your fingers */
+}
+static void key_end_note(uint32_t k)             /* a recorded note: as long as the key was held, in whole steps */
+{
+    uint32_t i, d;
+    if (!bi_u[k]) return;
+    d = (T_now - bi_from[k] + step_len / 2u) / step_len;
+    if (d < 1u) d = 1u;
+    if (d > 64u) d = 64u;
+    for (i = 0; i < bev_n; i++) if (bev[i].u + 1u == bi_u[k]) bev[i].d = (uint8_t)d;
+    bi_u[k] = 0;
+}
+static void key_up(uint32_t k)
+{
+    uint32_t i;
+    a_live &= ~(1u << k);
+    a_mask = a_live | a_cap_mask;
+    key_end_note(k);
+    for (i = 0; i < 3u; i++) if (BV[i].live == (int32_t)k) { BV[i].gate = 0; BV[i].live = -1; }
+}
+static void press_play(void)                     /* stops what was recorded, and starts it again from the top */
+{
+    uint32_t i;
+    if (playing) {
+        playing = 0; rec_state = 0; a_cap = 0; rec_arm = 0;
+        for (i = 0; i < 3u; i++) if (BV[i].on && BV[i].live < 0) { BV[i].gate = 0; BV[i].gcnt = 0; }
+    } else { playing = 1u; gstep = 0; st_cnt = 0; step_action(); }
+}
+static void press_edit(void)                     /* erases the track you are on (DFX: the main loop clears its knobs) */
+{
+    uint32_t i;
+    if (cur_tg == 1u) { bev_n = 0; rec_state = 0; for (i = 0; i < 27u; i++) bi_u[i] = 0; bev_ui(); bp_end(); }
+    else if (cur_tg == 0u) { a_cap_mask = 0; a_cap = 0; a_mask = a_live; }
+    rec_arm = 0;
+}
+static void press_rec(void)
+{
+    if (rec_state == 2u) { rec_state = 0; rec_arm = 0; }
+    else if (!a_cap) rec_arm ^= 1u;
+}
+static void press_home(void)                     /* what is sounding keeps its own sound and fades out; the loops go */
+{
+    uint32_t i;
+    for (i = 0; i < 3u; i++) {
+        bv_t *v = &BV[i];
+        if (!v->on) continue;
+        v->pf[0] = (int32_t)P[12]; v->pf[1] = (int32_t)P[13]; v->pf[2] = (int32_t)P[14]; v->pf[3] = (int32_t)P[15];   /* (the main loop waits: the knobs are still where they were) */
+        v->frz = 1; v->lng = 1; v->gate = 0; v->gcnt = 0; v->live = -1;
+    }
+    bev_n = 0; rec_state = 0; rec_arm = 0; playing = 1u; ui_done = 0; bev_ui();
+    for (i = 0; i < 27u; i++) bi_u[i] = 0;
+    a_live = 0; a_cap_mask = 0; a_cap = 0; a_mask = 0;
+}
+static void press_release(void)                  /* the voice changed: the keys held on the old one let go */
+{
+    uint32_t i;
+    for (i = 0; i < 27u; i++) key_end_note(i);
+    for (i = 0; i < 3u; i++) if (BV[i].live >= 0) { BV[i].gate = 0; BV[i].live = -1; }
+    a_live = 0; a_mask = a_cap_mask;
+}
+static void ev_drain(void)
+{
+    while (ev_r != ev_w) {
+        uint32_t e = ev_q[ev_r & 31u];
+        ev_r++;
+        if (e < 27u) key_down(e);
+        else if (e >= 32u && e < 59u) key_up(e - 32u);
+        else if (e == EV_PLAY) press_play();
+        else if (e == EV_EDIT) press_edit();
+        else if (e == EV_REC) press_rec();
+        else if (e == EV_HOME) press_home();
+        else if (e == EV_REL) press_release();
+    }
+}
+
 static void app_audio(int32_t *out, uint32_t n)
 {
     static uint32_t blk, dfb = 14746u, q_seen, qr_seen, h_seen, h_tail, elen = 6014u, eglen = 3608u;
@@ -1208,30 +1555,19 @@ static void app_audio(int32_t *out, uint32_t n)
             gate_len = ((uint32_t)step_len * (762u + 14u * P[1])) / 1270u;          /* ARP STRETCH: the gate stays open 0.6 .. 2 steps */
             LA.incb = LA.inc_t;
             LQ.incb = LQ.inc_t;
-            if (B.seen != b_trig) B.seen = b_trig;
-            idx = (int32_t)P[12] + (int32_t)(P[17] * 22u / 100u); if (idx > 127) idx = 127;
-            B.f = CUT_F[idx]; B.q = resq(P[13]);
-            {                                                              /* PULSE: a throb that is there from the first notch, deep, and that runs away: faster, deeper, shakier, with a rumble, until it seems about to break */
-                uint32_t pk = P[15] > 127u ? 127u : P[15], qq = pk * pk / 127u, pp = B.pp >> 17;
-                int32_t ru = (int32_t)(900u + 13100u * qq / 127u), jt, e;      /* the rate, in 1/1000 Hz: 0.9 Hz at first, 14 Hz at the top, most of the climb at the end */
-                jt = (int32_t)(((int64_t)((int32_t)rnd16() - 32768) * (int32_t)((uint32_t)(ru / 10) * pk / 127u)) >> 15);   /* it wanders: up to 10 % at the top */
-                B.jit += (jt - B.jit) >> 6;
-                pr = (uint32_t)(ru + B.jit) * 97391u / 1000u;
-                pdep = pk ? (int32_t)(16384u + 15700u * pk / 127u) : 0;       /* the depth: half at once, nearly all at the top */
-                e = (int32_t)(((int64_t)(32767u - pp) * (int64_t)(32767u - pp)) >> 15);
-                B.sag = (int32_t)(((int64_t)e * (int32_t)(pk * 3000u / 127u)) >> 15);                 /* on every boom the pitch sags (up to 9 %) and climbs back */
-                prum = (int32_t)(qq * pk / 127u);
-            }
-            B.incb = (uint32_t)(((uint64_t)b_inc * (uint32_t)(32768 - B.sag)) >> 15);
-            B.inc2 = B.incb + (uint32_t)(((uint64_t)B.incb * 24u) >> 11);            /* the second saw: a hair sharp, always */
-            B.inc3 = B.incb;
+            ev_drain();
+            bv_block();
+            if (a_cap && T_now - a_cap_t0 >= 16u * step_len) { a_cap = 0; rec_arm = 0; ui_done = T_now + 24255u; }     /* 16 steps are written: the arp stays on by itself */
+            ui_T = T_now; ui_pos = pos16; ui_play = playing; ui_cap = a_cap; ui_arm = rec_arm;
+            ui_rk = rec_state == 2u ? 1u : a_cap ? 2u : 0u;
+            ui_rt0 = rec_state == 2u ? rec_t0 : a_cap_t0; ui_rlen = (rec_state == 2u ? 64u : 16u) * step_len;
             dlen = 3u * step_len;                                          /* the delay: a dotted eighth (halved until it fits, at very slow tempi) */
             while (dlen > 32000u) dlen >>= 1;
             {
                 int32_t dk = (int32_t)(P[6] > 127u ? 127u : P[6]);
                 uint32_t t;
                 ds0 = (ez((uint32_t)(dk + (int32_t)(P[31] > 127u ? 127u : P[31]) * 25 / 100 > 127 ? 127 : dk + (int32_t)(P[31] > 127u ? 127u : P[31]) * 25 / 100)) * (256 + (dk * dk * 77) / 16129)) >> 8;       /* the ARP delay: sent more and more as the knob goes up */
-                ds1 = ez(P[18]); ds3 = ez(P[54]); ds4 = ez(P[29]);
+                ds1 = 0; ds3 = 0; ds4 = 0;
                 mx = ds0 > ds1 ? ds0 : ds1; if (ds3 > mx) mx = ds3; if (ds4 > mx) mx = ds4;
                 t = (uint32_t)dk * 4500u / 127u; t = t * (uint32_t)(870 + dk * 154 / 127) >> 10;
                 dfb = 11000u + 190u * (uint32_t)mx + t;                    /* the more you send, the longer it rings (The Edge at the top of the knob) */
@@ -1248,6 +1584,9 @@ static void app_audio(int32_t *out, uint32_t n)
         }
         blk--;
         if (++wph >= (int32_t)(16u * step_len)) wph = 0;
+
+        T_now++;
+        if (++st_cnt >= step_len) { st_cnt -= step_len; tick(); }      /* the loop's clock: a 16th */
 
         /* ARP: the line's clock, a 16th, sample-accurate */
         if (a_run && a_mask) {
@@ -1271,76 +1610,17 @@ static void app_audio(int32_t *out, uint32_t n)
         ya = arp_limit(lead_sample(&LA, 0, VOL[0]));
         yq = lead_sample(&LQ, 48, VOL[5]);
 
-        /* WAV */
-        yb = 0;
-        {
-            int32_t g = b_gate, in, lb, sbt = 0;
-            if (B.amp < g) { B.amp += 600; if (B.amp > g) B.amp = g; }
-            else if (B.amp > g) { B.amp -= 10; if (B.amp < g) B.amp = g; }
-            if (B.amp) {
-                uint32_t c1, c2;
-                int32_t fmb = ez(P[20]);
-                B.ph1 += B.incb; B.ph2 += B.inc2; B.ph3 += B.inc3;
-                B.ph8 += B.incb >> 1; sbt = (int32_t)B.ph8 >> 16; sbt = (sbt < 0 ? -sbt : sbt) - 16384;      /* a triangle an octave below */
-                c1 = B.ph1; c2 = B.ph2;
-                if (fmb) {                                                /* FM */
-                    int32_t x;
-                    uint32_t off;
-                    B.mp += B.incb + (uint32_t)(((uint64_t)B.incb * 106u) >> 8);
-                    x = (int32_t)B.mp >> 16; x = (x < 0 ? -x : x) - 16384;
-                    off = (uint32_t)(x * fmb) << 11;
-                    c1 += off; c2 += off;
-                }
-                in = ((((int32_t)c1 >> 16) + ((int32_t)c2 >> 16)) * 3) >> 3;
-                in += (int32_t)B.ph3 < 0 ? 12000 : -12000;
-                lb = svf(&B.sv2, svf(&B.sv, in, B.f, 36000), B.f, B.q);
-                if (P[14]) {                                              /* FOLD: the wave is folded back on itself, again and again as the knob goes up (a metallic, hollow growl) */
-                    uint32_t f = P[14] > 127u ? 127u : P[14];
-                    int32_t z = (int32_t)(((int64_t)lb * (int32_t)(320u + f * 1250u / 127u)) >> 8);
-                    z = ((z - 32768) & 131071) - 65536; z = (z < 0 ? -z : z) - 32768;
-                    lb = (int32_t)(((int64_t)z * FOLDC(f)) >> 15);
-                }
-                if (pdep) {                                               /* PULSE: boom, boom, boom: every beat is a deep thump, the drone sinks between them */
-                    int32_t e, gn, nzr = (int32_t)rnd32() >> 17;
-                    uint32_t p;
-                    B.pp += pr; p = B.pp >> 17;
-                    e = (int32_t)(((int64_t)(32767u - p) * (int64_t)(32767u - p)) >> 15);
-                    gn = 32768 - (int32_t)(((int64_t)(32768 - e) * pdep) >> 15);
-                    lb = (int32_t)(((int64_t)lb * gn) >> 15);
-                    lb += (int32_t)(((((int64_t)sbt * e) >> 15) * (pdep + (pdep >> 1))) >> 15);
-                    B.rl += ((nzr - B.rl) * 800) >> 15;                   /* the rumble of the engines: low noise, heavier and heavier */
-                    lb += (B.rl * prum) >> 5;
-                    lb = (int32_t)(((int64_t)lb * PULSEC(pdep)) >> 15);
-                }
-                {                                                         /* DRIVE: a smooth tanh saturation, a little warmer (darker) as it goes up */
-                    uint32_t dg = P[17] > 127u ? 127u : P[17], at, ti;
-                    int32_t t = (int32_t)(((int64_t)lb * DRVG[dg]) >> 8), th;
-                    at = (uint32_t)(t < 0 ? -t : t);
-                    if (at >= 131072u) th = 32767; else { ti = at >> 9; th = TANHQ[ti] + (((TANHQ[ti + 1u] - TANHQ[ti]) * (int32_t)(at & 511u)) >> 9); }
-                    yb = (th * 29491) >> 15; if (t < 0) yb = -yb;
-                    B.dlp += ((yb - B.dlp) * (256 - (int32_t)(dg * 154u / 127u))) >> 8; yb = B.dlp;
-                    if (dg > 64u) {                                   /* the top of DRIVE: the engines rumble (a sub octave) and the whole thing swells */
-                        uint32_t ex = dg - 64u;
-                        yb += (int32_t)(((int64_t)sbt * (int64_t)ex * 1) >> 7);
-                        yb = (int32_t)(((int64_t)yb * (int32_t)(256u + ex * 1u)) >> 8);
-                    }
-                    B.fx.bass = 1u;
-                    yb = fx_run(&B.fx, yb, (int32_t)P[23]);
-                    B.clp += ((yb - B.clp) * (256 - (int32_t)(ez(P[23]) * 190u >> 7))) >> 8; yb = B.clp;   /* the crush of the bass stays deep: its harsh top is rounded off */
-                    yb = (int32_t)(((int64_t)yb * B.amp * 30 * CMPDG[dg]) >> 27);
-                }
-                yb = (yb * (int32_t)(VOL[1] + 1u)) >> 7;
-            }
-        }
+        /* WAV: the bass; DFX: the drums (both calculated) */
+        yb = (int32_t)((((int64_t)bv_sample() * 597) >> 8) * (int32_t)(VOL[1] + 1u) >> 7);
+        yd = (int32_t)((((int64_t)dv_sample() * 188) >> 8) * (int32_t)(VOL[4] + 1u) >> 7);
 
         /* FM1 */
         ys = 0;
         if (!s_off) { ys = sig_voice(); ys = limit(&lim_s, (ys * (int32_t)(VOL[4] + 1u) * RADIO_K) >> 9, RADIO_LIM); }
 
-        yd = 0;                                                 /* no kit any more: ARP, WAV and the radio */
         yf = (x_sample() * 87) >> 6;
         {
-            int32_t wl, wr, vl, vr, a0, a1, ml, mr, dry = (int32_t)(((int64_t)((ya * 243 + yb * 125 + ys * 154 + yq * 179) >> 7) * (32768 - d_duck)) >> 15) + yd + yf;
+            int32_t wl, wr, vl, vr, a0, a1, ml, mr, dry = (int32_t)(((int64_t)((ya * 243 + ys * 111 + yq * 179) >> 7) * (32768 - d_duck)) >> 15) + yb + yd + yf;
             uint32_t dt = dlen << 8, di, df;
             if (dq < dt) { dq += 64u; if (dq > dt) dq = dt; }              /* a new tempo: the echo slides to its new time (up to 25% pitch bend) */
             else if (dq > dt) { dq -= 64u; if (dq < dt) dq = dt; }
@@ -1391,6 +1671,7 @@ static void app_audio(int32_t *out, uint32_t n)
 #define C_ARP RGB(255, 125, 205)
 #define C_WAV RGB(112, 170, 255)
 #define C_KIT RGB(210, 120, 255)
+#define C_DFX RGB(179, 107, 255)
 #define C_VOX RGB(210, 120, 255)
 #define C_FM1 RGB(205, 255, 185)
 #define C_SEQ RGB(255, 184, 112)
@@ -1409,12 +1690,14 @@ static void box(uint32_t y, const felucca_font_t *f, const char *s, uint16_t c) 
 #define SB 60                                   /* the screen is drawn in bands of 60 rows: the canvas holds 64 at most on the Wave */
 #define C_GRID RGB(19, 23, 54)
 #define C_AXIS RGB(32, 37, 81)
-static const char DM_CH[] = "ARPWV09";
+static const char DM_CH[] = "ARPWV09DFX";
 static const uint8_t DM_F[sizeof DM_CH - 1u][7] = {              /* the rows of a letter, bit 4 the left dot */
     {0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}, {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11},   /* A R */
     {0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10}, {0x11, 0x11, 0x11, 0x15, 0x15, 0x1B, 0x11},   /* P W */
     {0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04}, {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E},   /* V 0 */
-    {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C}};                                              /* 9 */
+    {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C},                                               /* 9 */
+    {0x1E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1E}, {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10},   /* D F */
+    {0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11}};                                              /* X */
 
 static uint16_t dm_mix(uint16_t c, uint32_t a)  /* the colour c at a/256 over the night blue */
 {
@@ -1521,10 +1804,10 @@ static void draw_battery(uint32_t raw)          /* top right: a battery with fou
     lcd_sync();
 }
 
-static const uint16_t VCOL[7] = {C_ARP, C_WAV, C_KIT, C_VOX, C_FM1, C_SEQ, C_SFX};
+static const uint16_t VCOL[7] = {C_ARP, C_WAV, C_KIT, C_VOX, C_DFX, C_SEQ, C_SFX};
 static void draw_title(uint32_t tg)             /* the voice's name in dot-matrix letters: ARP, WAV, A09 (the same as the emulator) */
 {
-    static const char *const NM[7] = {"ARP", "WAV", "ARP", "ARP", "A09", "ARP", "ARP"};
+    static const char *const NM[7] = {"ARP", "WAV", "ARP", "ARP", "DFX", "ARP", "ARP"};
     uint32_t l, r, q;
     cv_begin(68, 28, C_BG);
     for (l = 0; l < 3u; l++) {
@@ -1537,13 +1820,13 @@ static void draw_title(uint32_t tg)             /* the voice's name in dot-matri
     lcd_sync();
 }
 static const uint8_t VORD[3] = {0, 1, 4};                       /* the PRESETS knob, left to right: ARP WAV A09 */
-static const uint8_t UIMAP[7][2][4] = {{{6, 5, 0, 31}}, {{17, 20, 14, 15}}, {{24, 25, 26, 27}}, {{36, 37, 38, 39}}, {{40, 41, 42, 43}}, {{48, 50, 51, 54}}, {{60, 61, 62, 63}}};
+static const uint8_t UIMAP[7][2][4] = {{{6, 5, 0, 31}}, {{12, 13, 14, 15}}, {{24, 25, 26, 27}}, {{36, 37, 38, 39}}, {{24, 25, 26, 40}}, {{48, 50, 51, 54}}, {{60, 61, 62, 63}}};
 static const char *const UINAME[7][2][4] = {
     {{"DELAY", "RANGE", "CUTOFF", "RUSH"}, {"", "", "", ""}},
-    {{"DRIVE", "FM", "FOLD", "PULSE"}, {"", "", "", ""}},
+    {{"ENV MOD", "DECAY", "RESO", "CUTOFF"}, {"", "", "", ""}},
     {{"KICK", "SNARE", "HAT", "CRUSH"}, {"", "", "", ""}},
     {{"VOWEL", "ROBOT", "DELAY", "CRUSH"}, {"", "", "", ""}},
-    {{"TUNE", "FINE", "DRIFT", "NOISE"}, {"", "", "", ""}},
+    {{"KICK", "SNARE", "HI-HAT", "FX"}, {"", "", "", ""}},
     {{"CUTOFF", "ENV MOD", "DECAY", "DELAY"}, {"", "", "", ""}},
     {{"GHOST", "ALIEN", "DELAY", "CRUSH"}, {"", "", "", ""}}};
 
@@ -1562,7 +1845,7 @@ static void draw_knob(uint32_t y, uint32_t v, uint16_t col, const char *name)
     cv_rect(104, 9, (int32_t)(v * 124u / 127u), 4, col);
     cv_blit(0, y);
 }
-static uint32_t row_y(uint32_t tgt, uint32_t row) { return tgt == 5u ? 46u + 22u * row : 60u + 30u * row; }   /* SEQ makes room for its 16 boxes */
+static uint32_t row_y(uint32_t tgt, uint32_t row) { (void)tgt; return 46u + 26u * row; }   /* five rows, then the strip (y 176) */
 
 static const char *const NOTE_NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 static void draw_grid(uint32_t n, uint32_t cur, uint32_t run, uint32_t play, uint32_t pend)     /* the 16 boxes: notes written, the cursor (EDIT) or the box playing */
@@ -1595,15 +1878,15 @@ static uint32_t x_rolled __attribute__((unused));
 static uint32_t r_rolled;                       /* the stations of this power-on are drawn at the first touch of FM1 */
 static uint32_t q_rec;                          /* SEQ: REC is armed, every key is heard and written */
 static uint8_t d_free;                          /* 0: the kit follows the tempo (the default); 1: the kit has a tempo of its own (SEL) */
-static const uint8_t DEF[NP] = {0, 0, 30, 45, 0, 0, 0, 0, 0, 0, 0, 0, 80, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 0, 0, 0, 0,
-                                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 0, 30, 45, 0, 0, 0, 0, 0, 0, 0, 0};
+static const uint8_t DEF[NP] = {42, 0, 30, 45, 0, 34, 50, 0, 0, 0, 0, 0, 80, 90, 84, 88, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0,
+                                0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 20, 0, 0, 0, 0, 50, 0, 30, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 static void set_defaults(void)
 {
     uint32_t i;
     for (i = 0; i < NP; i++) set.v[i] = DEF[i];
     for (i = 0; i < 7u; i++) set.vol[i] = 127;
-    set.bpm = 40; set.dbpm = 40; d_free = 0; set.pos = 0; set.tgt = 0; set.page = 0;
+    set.bpm = 90; set.dbpm = 90; d_free = 0; set.pos = 0; set.tgt = 0; set.page = 0;
 }
 
 static void apply_tempo(uint32_t bpm)
@@ -1639,77 +1922,127 @@ static void seq_key(uint32_t k)                 /* a key is heard; when REC is a
     }
 }
 
+static void draw_status(uint32_t bpm)           /* top left: the tempo */
+{
+    char s[12], *p = put_num(s, bpm);
+    p = put(p, " BPM"); *p = 0;
+    cv_begin(100, 16, C_BG);
+    cv_text(0, 0, &FONT_S, s, C_LAB);
+    cv_blit(10, 8);
+    lcd_sync();
+}
+
+#define STRIP_Y 176
+static uint16_t am(uint16_t c, uint32_t a) { return dm_mix(c, a > 256u ? 256u : a); }
+static uint32_t strip_draw(uint32_t tg)         /* under the knobs: the recording bar, the loop done, the drum squares, the bass squares, the arp squares */
+{
+    uint32_t now = fm1_ms, T = ui_T, i, r, rk = ui_rk, shown = 1;
+    int32_t rem = (int32_t)(ui_done - T);
+    cv_begin(240, 64, C_BG);
+    if (rk && ui_rlen) {                        /* recording: a bar that fills (the squares of the bass, or four of the arp) */
+        uint32_t pr = (T - ui_rt0) * 1000u / ui_rlen, n = tg == 0u ? 4u : 16u, w;
+        if (pr > 1000u) pr = 1000u;
+        w = 240u * pr / 1000u;
+        cv_rect(0, 24, 240, 16, am(C_ARP, 56));
+        cv_rect(0, 24, (int32_t)w, 16, am(C_ARP, 243));
+        for (i = 1; i < n; i++) { uint32_t x = i * 240u / n; cv_rect((int32_t)x, 24, 1, 16, x < w ? RGB(255, 180, 224) : am(RGB(255, 255, 255), 90)); }
+    } else if (rem > 0 && rem < 24256) {        /* the loop is written: a blue bar that fades in fast, then is gone */
+        uint32_t lf = 1000u - (uint32_t)rem * 1000u / 24255u, a = lf < 700u ? 20u + 223u * lf / 700u : 243u * (1000u - lf) / 300u;
+        cv_rect(0, 24, 240, 16, am(C_WAV, a));
+    } else if (tg == 4u) {                      /* the drums, like a step sequencer: a square stays where a hit is */
+        static const uint8_t KO[4] = {0, 8, 4, 12};
+        uint32_t kn = P[24], sn_ = P[25], hn = P[26], kc = kn == 0u ? 0u : kn <= 42u ? 1u : kn <= 85u ? 2u : 4u, hc = hn == 0u ? 0u : hn <= 42u ? 2u : hn <= 85u ? 4u : 16u;
+        uint32_t any = kn || sn_ || hn;
+        static const uint8_t CR[3][3] = {{105, 45, 165}, {179, 107, 255}, {208, 158, 255}};
+        for (r = 0; r < 3u; r++)
+            for (i = 0; i < 16u; i++) {
+                uint32_t on = 0, j, cur = any && ui_play && i == ui_pos;
+                int32_t x = (int32_t)(i * 15u), y = (int32_t)(3u + r * 20u);
+                if (r == 0u) { for (j = 0; j < kc; j++) if (KO[j] == i) on = 1; }
+                else if (r == 1u) on = sn_ && (sn_ <= 42u ? i == 8u : (i == 4u || i == 12u));
+                else on = hc == 16u || (hc == 4u && (i & 3u) == 2u) || (hc == 2u && (i == 6u || i == 14u));
+                cv_rect(x, y, 12, 16, am(RGB(CR[r][0], CR[r][1], CR[r][2]), on ? (cur ? 256u : 205u) : 36u));
+                if (cur) {
+                    uint16_t wc = am(RGB(255, 255, 255), 230);
+                    cv_rect(x, y, 12, 1, wc); cv_rect(x, y + 15, 12, 1, wc); cv_rect(x, y, 1, 16, wc); cv_rect(x + 11, y, 1, 16, wc);
+                }
+            }
+    } else if (tg == 1u) {                      /* the bass: 16 squares = the 64 steps by four; faint where the loop has notes, lit when you hear them */
+        for (i = 0; i < 16u; i++) {
+            uint32_t age = now - b_lit_ms[i], lf = age < 450u ? 1000u - age * 1000u / 450u : 0u;
+            cv_rect((int32_t)(i * 15u), 24, 12, 16, am(C_WAV, 26u + ((ui_has >> i & 1u) ? 51u : 0u) + 179u * lf / 1000u));
+        }
+    } else if (tg == 0u && a_mask) {            /* the arp: 8 soft squares, one lights at each pair of notes and fades slowly */
+        for (i = 0; i < 8u; i++) {
+            uint32_t age = now - a_lit_ms[i], lf = age < 700u ? 1000u - age * 1000u / 700u : 0u;
+            cv_rect((int32_t)(i * 30u + 1u), 28, 28, 8, am(C_ARP, 20u + 154u * lf / 1000u));
+        }
+    } else shown = 0;
+    if (shown) { cv_blit(0, STRIP_Y); lcd_sync(); }
+    return shown;
+}
+
 static void app_main(void)
 {
-    uint32_t prev = 0, drawn[5] = {~0u, ~0u, ~0u, ~0u, ~0u}, view_drawn = ~0u, grid_drawn = ~0u;
-    uint32_t kt[6] = {0, 0, 0, 0, 0, 0}, k, b, rel, b_key = 99, cpu = 0, cpu_t = 0, cpu_drawn = ~0u, bat = 0, bat_t = 0, bat_drawn = ~0u;
+    uint32_t prev = 0, drawn[5] = {~0u, ~0u, ~0u, ~0u, ~0u}, view_drawn = ~0u, kt[6] = {0, 0, 0, 0, 0, 0}, k, b, rel, bat = 0, bat_t = 0, bat_drawn = ~0u, bpm_drawn = ~0u, strip_t = 0, strip_on = 0;
     int32_t e;
 
     set_defaults();
     for (k = 0; k < NP; k++) P[k] = set.v[k];
     for (k = 0; k < 7u; k++) VOL[k] = set.vol[k];
-    apply_tempo(set.bpm); apply_dtempo(set.dbpm);
+    apply_tempo(set.bpm);
+    octv[0] = 0; boct = -1;
+    fm1_led_key(BTN_FX, 0); fm1_led_key(BTN_SEL, 0); fm1_led_key(BTN_PLAY, 0);
 
     splash();
 
     for (;;) {
-        uint32_t keys, down, old, st, tg;
+        uint32_t keys, down, up, tg;
         platform_poll();
         tg = set.tgt;
+        cur_tg = tg;
 
         keys = fm1_in.notes;
         down = keys & ~prev;
-        old = prev;
+        up = prev & ~keys;
         prev = keys;
-
-        if (tg == 5u && !keys) q_hold = 0;
-        if (down) {
-            if (tg == 0u) {                     /* ARP: a chord latches; a fresh press after letting go replaces it */
-                uint32_t m = old ? a_mask : 0u;
-                if (!a_mask) a_restart = 1u;        /* a chord from nothing: the bar (and the drums) start together */
-                a_mask = m | down;
-            } else if (tg == 5u) {              /* SEQ: stopped, a key is heard and written in the next box */
-                if (!sqrun) { lowest(down, &k); seq_key(k); }
-            } else if (tg == 2u || tg == 4u || tg == 6u) {  /* the kit, the radio and the noise machine: the keys do nothing */
-                ;
-            } else {                            /* WAV is a drone: it rings until another key (the lowest of the new ones) */
-                lowest(down, &k);
-                b_key = k;
-                b_inc = note_inc(KEY0 + k - 24u + (uint32_t)(12 * octv[1]));
-                b_trig++;
-                b_gate = 32767;
-            }
+        for (k = 0; k < 27u; k++) {             /* the keys go to the audio interrupt, which owns the clock and the loops */
+            if (down >> k & 1u) ev_post(k);
+            if (up >> k & 1u) ev_post(32u + k);
         }
 
         b = fm1_input_edges(&rel);
-        if (b & (1u << BTN_PLAY)) {
-            q_rec = 0;
-            if (tg == 5u) {
-                if (sqrun) { sqrun = 0; sqc = sqn % 16u; }
-                else if (sqn) { sqrun = 1; q_restart++; a_restart = 1u; }
-            }
+        if (b & (1u << BTN_PLAY)) ev_post(EV_PLAY);
+        if (b & (1u << BTN_REC)) ev_post(EV_REC);
+        if (b & (1u << BTN_EDIT)) {             /* the last record of this voice goes (DFX: its three knobs go to zero) */
+            ev_post(EV_EDIT);
+            if (tg == 4u) { set.v[24] = 0; set.v[25] = 0; set.v[26] = 0; }
+        }
+        if (b & (1u << BTN_OCT_DOWN)) { if (tg == 0u) { if (octv[0] > -1) octv[0]--; } else if (tg == 1u) { if (boct > -2) boct--; } }
+        if (b & (1u << BTN_OCT_UP)) { if (tg == 0u) { if (octv[0] < 1) octv[0]++; } else if (tg == 1u) { if (boct < 0) boct++; } }
+        if (b & (1u << BTN_HOME)) {             /* the whole track goes; every knob, the volumes, the tempo and the octaves back to their start */
+            uint32_t t = fm1_ms;
+            ev_post(EV_HOME);
+            while (ev_r != ev_w && fm1_ms - t < 40u) platform_poll();      /* (the audio interrupt takes the sounding notes' settings first) */
+            for (k = 0; k < NP; k++) set.v[k] = DEF[k];
+            for (k = 0; k < 7u; k++) set.vol[k] = 127;
+            set.bpm = 90; apply_tempo(90);
+            octv[0] = 0; boct = -1;
+            h_evt++; s_off = 1; r_rolled = 0;  /* the 4 stations are drawn again at the next touch of FX */
         }
 
-        if (b & (1u << BTN_REC) && tg == 5u && !sqrun) q_rec ^= 1u;
-        if (b & (1u << BTN_HOME)) { for (k = 0; k < NP; k++) set.v[k] = DEF[k]; h_evt++; a_mask = 0; b_gate = 0; d_off = 1; s_off = 1; x_off = 1; sqrun = 0; sqn = 0; sqc = 0; q_rec = 0; }
-        if (b & (1u << BTN_SEL)) {
-            if (tg == 5u) { if (sqn) sqn--; sqc = sqn % 16u; if (!sqn) sqrun = 0; }   /* SEQ: delete the last step */
-        }
-
-        if ((e = fm1_enc_take(ENC_PRESETS)) != 0) {   /* left to right: ARP WAV A09 */
+        if ((e = fm1_enc_take(ENC_PRESETS)) != 0) {   /* left to right: ARP WAV DFX */
             int32_t t = (int32_t)set.pos + (e > 0 ? 1 : -1);
             t = t < 0 ? 0 : t > 2 ? 2 : t;
-            if ((uint8_t)t != set.pos) { set.page = 0; q_rec = 0; }      /* every voice starts on page A */
-            set.pos = (uint8_t)t; set.tgt = VORD[t]; tg = set.tgt;
+            if ((uint8_t)t != set.pos) ev_post(EV_REL);
+            set.pos = (uint8_t)t; set.tgt = VORD[t]; tg = set.tgt; cur_tg = tg;
         }
-        for (k = 0; k < 4u; k++) {              /* the four knobs act on the page of the voice */
-            uint8_t *v = &set.v[UIMAP[tg][set.page][k]];
+        for (k = 0; k < 4u; k++) {              /* the four knobs act on the voice */
+            uint8_t *v = &set.v[UIMAP[tg][0][k]];
             if ((e = fm1_enc_take(ENC_KNOB1 + k)) != 0) {
                 int32_t x;
-                if (tg == 2u) d_off = 0;
-                if (tg == 4u) {
-                    if (!r_rolled) { r_seed ^= fm1_ticks() * 2654435761u ^ (fm1_ms << 11) ^ (uint32_t)fm1_adc_read(FM1_ADC_BATT); rnd32(); sig_roll(); r_rolled = 1; }   /* power-on: four stations, new places */
-                    s_off = 0;
+                if (tg == 4u && k == 3u && !r_rolled) {
+                    r_seed ^= fm1_ticks() * 2654435761u ^ (fm1_ms << 11) ^ (uint32_t)fm1_adc_read(FM1_ADC_BATT); rnd32(); sig_roll(); r_rolled = 1;   /* power-on: four stations, new places */
                 }
                 x = (int32_t)*v + turn(&kt[k], e);
                 *v = (uint8_t)(x < 0 ? 0 : x > 127 ? 127 : x);
@@ -1719,43 +2052,43 @@ static void app_main(void)
             int32_t x = (int32_t)set.vol[tg] + turn(&kt[4], e);
             set.vol[tg] = (uint8_t)(x < 0 ? 0 : x > 127 ? 127 : x);
         }
+        if ((e = fm1_enc_take(ENC_SELECT)) != 0) {      /* the tempo */
+            int32_t x = (int32_t)set.bpm + ((fm1_ms - kt[5] < 90u || e > 1 || e < -1) ? 3 : 1) * e;
+            kt[5] = fm1_ms;
+            x = x < 40 ? 40 : x > 200 ? 200 : x;
+            if (x != (int32_t)set.bpm) { set.bpm = (uint8_t)x; apply_tempo((uint32_t)x); }
+        }
         for (k = 0; k < NP; k++) P[k] = set.v[k];
         for (k = 0; k < 7u; k++) VOL[k] = set.vol[k];
-        (void)fm1_enc_take(ENC_SELECT);                 /* SELECT (the tempo) is not used: the RUSH is the tempo */
+        s_off = P[40] ? 0u : 1u;                /* the radio sounds only while FX is turned up from zero */
 
-        for (k = 0; k < 27u; k++) {             /* held keys, the latched chord, the bass key, the SEQ step that plays */
-            uint32_t on = (keys >> k & 1u) || (b_gate && k == b_key) || (a_mask >> k & 1u) || (tg == 5u && sqrun && k == q_cur) || 0;
-            fm1_led_key(KEY_LED(k), on);
-        }
-        fm1_led_key(BTN_PLAY, tg == 5u ? sqrun : 0u);
-        fm1_led_key(BTN_REC, tg == 5u && q_rec);
-        fm1_led_key(BTN_FX, set.page != 0u);
-        fm1_led_key(BTN_SEL, tg == 2u ? d_free : 0u);
+        for (k = 0; k < 27u; k++)               /* held keys and the latched chord */
+            fm1_led_key(KEY_LED(k), (keys >> k & 1u) || (a_mask >> k & 1u));
+        fm1_led_key(BTN_REC, ui_rk || (ui_arm && ((fm1_ms / 280u) & 1u)));
 
-        st = tg == 6u ? 9u : tg == 5u ? 7u + set.page : tg == 4u ? 6u : tg == 3u ? 5u : tg == 2u ? 4u : tg * 2u + set.page;   /* the title: ARP A B, WAV A B, KIT, VOX, FM1, SEQ A B */
-        if (st != view_drawn) {
-            if ((view_drawn == ~0u) || ((view_drawn >= 7u && view_drawn <= 8u) != (st >= 7u && st <= 8u))) lcd_fill(0, 44, 240, 160, C_BG);    /* SEQ has its own layout */
-            view_drawn = st;
+        if (tg != view_drawn) {
+            lcd_fill(0, 44, 240, 196, C_BG);
+            view_drawn = tg;
             cv_begin(198, 36, C_BG); cv_blit(0, 8); lcd_sync();               /* wipe the old title; the battery stays */
             draw_title(tg);
             for (k = 0; k < 5u; k++) drawn[k] = ~0u;
-            grid_drawn = ~0u;
+            bpm_drawn = ~0u; strip_on = 0;
         }
         for (k = 0; k < 5u; k++) {
-            uint32_t v = k < 4u ? set.v[UIMAP[tg][set.page][k]] : set.vol[tg];
-            if (v != drawn[k]) { drawn[k] = v; draw_knob(row_y(tg, k), v, VCOL[tg], k < 4u ? UINAME[tg][set.page][k] : "VOLUME"); }
+            uint32_t v = k < 4u ? set.v[UIMAP[tg][0][k]] : set.vol[tg];
+            if (v != drawn[k]) { drawn[k] = v; draw_knob(row_y(tg, k), v, VCOL[tg], k < 4u ? UINAME[tg][0][k] : "VOLUME"); }
         }
-        if (tg == 5u) {                         /* the 16 boxes */
-            uint32_t g = sqn | sqc << 5 | sqrun << 10 | (sqrun ? q_idx : 0u) << 11 | (uint32_t)q_rec << 19 | (uint32_t)(octv[5] + 1) << 27;
-            if (g != grid_drawn) { grid_drawn = g; draw_grid(sqn, sqc, sqrun, q_idx, 255u); }
+        if (set.bpm != bpm_drawn) { bpm_drawn = set.bpm; draw_status(set.bpm); }
+        if (fm1_ms - strip_t >= 50u) {
+            strip_t = fm1_ms;
+            if (strip_draw(tg)) strip_on = 1;
+            else if (strip_on) { lcd_fill(0, STRIP_Y, 240, 64, C_BG); strip_on = 0; }
         }
-        if (fm1_ms - cpu_t > 1000u) { cpu_t = fm1_ms; cpu = load_peak / 1393u; if (cpu > 99u) cpu = 99u; load_peak = 0; }   /* budget 5805 us = 139320 ticks */
         if (fm1_ms - bat_t > 2000u || !bat) {            /* the battery, every 2 s, smoothed */
             int32_t r = fm1_adc_read(FM1_ADC_BATT);
             bat_t = fm1_ms;
             if (r >= 0) bat = bat ? (bat * 3u + (uint32_t)r + 2u) / 4u : (uint32_t)r + 1u;
         }
         if (bat != bat_drawn) { bat_drawn = bat; draw_battery(bat); }
-        if ((cpu | bat << 8) != cpu_drawn) { cpu_drawn = cpu | bat << 8; draw_load(cpu, bat); }
     }
 }
