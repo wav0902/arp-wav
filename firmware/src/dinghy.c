@@ -1803,7 +1803,7 @@ static void draw_battery(uint32_t raw)          /* top right: a battery with fou
     cv_rect(38, 5, 3, 4, c);
     for (i = 0; i < lv; i++) cv_rect((int32_t)(11u + 6u * i), 5, 5, 4, c);
     cv_text(24 - (int32_t)text_w(&FONT_S, s) / 2, 18, &FONT_S, s, C_LAB);
-    cv_blit(192, 0);
+    cv_blit(192, 4);                            /* a little lower: some air above the battery */
     lcd_sync();
 }
 
@@ -1881,7 +1881,7 @@ static uint32_t x_rolled __attribute__((unused));
 static uint32_t r_rolled;                       /* the stations of this power-on are drawn at the first touch of FM1 */
 static uint32_t q_rec;                          /* SEQ: REC is armed, every key is heard and written */
 static uint8_t d_free;                          /* 0: the kit follows the tempo (the default); 1: the kit has a tempo of its own (SEL) */
-static const uint8_t DEF[NP] = {42, 0, 30, 45, 0, 34, 50, 0, 0, 0, 0, 0, 48, 60, 42, 54, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0,
+static const uint8_t DEF[NP] = {42, 0, 30, 45, 0, 34, 50, 0, 0, 0, 0, 0, 64, 76, 58, 54, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0,
                                 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 20, 0, 0, 0, 0, 50, 0, 30, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 static void set_defaults(void)
@@ -1931,7 +1931,6 @@ static void draw_status(uint32_t bpm)           /* top left: the tempo, only the
     *p = 0;
     cv_begin(60, 16, C_BG);                     /* 60 wide from x 12: it ends well before the title (x 86) */
     cv_text(0, 0, &FONT_S, s, C_LAB);
-    cv_text(1, 0, &FONT_S, s, C_LAB);           /* drawn twice, one pixel apart: a little heavier than the battery percentage */
     cv_blit(12, 8);
     lcd_sync();
 }
