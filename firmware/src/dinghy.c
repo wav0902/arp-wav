@@ -1348,7 +1348,7 @@ static int32_t dv_sample(void)                  /* the sum of the drums, Q15 */
         int32_t s = 0;
         if (!v->on) continue;
         if (v->ta > DV_EPS) {
-            uint32_t f = v->kind == 0u ? 66u + (uint32_t)(((int64_t)154 * v->pe) >> 30) : 165u + (uint32_t)(((int64_t)50 * v->pe) >> 30);
+            uint32_t f = v->kind == 0u ? 56u + (uint32_t)(((int64_t)164 * v->pe) >> 30) : 165u + (uint32_t)(((int64_t)50 * v->pe) >> 30);
             edec(&v->pe, RT(30));
             v->ph += f * 97392u;
             s += (int32_t)(((int64_t)sn(v->ph) * (v->ta >> 15)) >> 15);
@@ -1376,7 +1376,7 @@ static int32_t dv_sample(void)                  /* the sum of the drums, Q15 */
         }
         v->age++;
         if (v->ta <= DV_EPS && v->na <= DV_EPS && v->ma <= DV_EPS) { v->on = 0; continue; }
-        if (v->kind == 0u) s = (tanhq((s * 700) >> 8) * 274) >> 8;       /* the kick has a little drive, so it is heard on any speaker */
+        if (v->kind == 0u) s = (tanhq((s * 520) >> 8) * 274) >> 8;       /* the kick has a little drive, so it is heard on any speaker */
         s = (((s * v->vel8) >> 8) * 294) >> 8;
         sum += s;
     }
@@ -1791,38 +1791,18 @@ static char *put_num(char *p, uint32_t v)
 #define BAT_LO 505u                             /* ADC reading of an empty / a full battery: an estimate (to be set from two real readings) */
 #define BAT_HI 630u
 static uint32_t bat_pct(uint32_t raw) { return raw <= BAT_LO ? 0u : raw >= BAT_HI ? 100u : (raw - BAT_LO) * 100u / (BAT_HI - BAT_LO); }   /* like a phone: 0..100 % */
-static const uint8_t DG[11][7] = {              /* 5x7 dot digits and the % sign, drawn two pixels big */
-    {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E}, {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E}, {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F},
-    {0x1E, 0x01, 0x01, 0x0E, 0x01, 0x01, 0x1E}, {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02}, {0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E},
-    {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E}, {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08}, {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E},
-    {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C}, {0x19, 0x1A, 0x02, 0x04, 0x08, 0x0B, 0x13}};
-static void dot_text(const char *t, int32_t x, int32_t y, uint32_t k, uint16_t c)   /* digits and % in dots; k = size in quarter pixels (6 = 1.5x, 8 = 2x) */
+static void draw_battery(uint32_t raw)          /* top right: a battery with four bars, and its percentage under it (the font of the knob names) */
 {
-    uint32_t i, r, q;
-    for (i = 0; t[i]; i++) {
-        const uint8_t *g = DG[t[i] == '%' ? 10 : t[i] - '0'];
-        for (r = 0; r < 7u; r++)
-            for (q = 0; q < 5u; q++)
-                if ((g[r] >> (4u - q)) & 1u) {
-                    int32_t x0 = x + (int32_t)(i * 6u * k / 4u + q * k / 4u), x1 = x + (int32_t)(i * 6u * k / 4u + (q + 1u) * k / 4u);
-                    int32_t y0 = y + (int32_t)(r * k / 4u), y1 = y + (int32_t)((r + 1u) * k / 4u);
-                    cv_rect(x0, y0, x1 - x0, y1 - y0, c);
-                }
-    }
-}
-static void draw_battery(uint32_t raw)          /* top right: a battery with four bars, and its percentage (small) under it */
-{
-    uint32_t pct = bat_pct(raw), lv = (pct + 12u) / 25u, i, n = 0;
+    uint32_t pct = bat_pct(raw), lv = (pct + 12u) / 25u, i;
     uint16_t c = lv == 0u ? RGB(255, 80, 90) : C_LAB;
     char s[6], *p = put_num(s, pct);
     *p++ = '%'; *p = 0;
-    while (s[n]) n++;
     cv_begin(48, 38, C_BG);
     cv_rect(8, 2, 30, 10, c);
     cv_rect(9, 3, 28, 8, C_BG);
     cv_rect(38, 5, 3, 4, c);
     for (i = 0; i < lv; i++) cv_rect((int32_t)(11u + 6u * i), 5, 5, 4, c);
-    dot_text(s, 24 - (int32_t)(n * 42u / 4u) / 2, 22, 7, c);       /* centred under the battery, smaller than the knob names */
+    cv_text(24 - (int32_t)text_w(&FONT_S, s) / 2, 18, &FONT_S, s, C_LAB);
     cv_blit(192, 0);
     lcd_sync();
 }
@@ -1901,7 +1881,7 @@ static uint32_t x_rolled __attribute__((unused));
 static uint32_t r_rolled;                       /* the stations of this power-on are drawn at the first touch of FM1 */
 static uint32_t q_rec;                          /* SEQ: REC is armed, every key is heard and written */
 static uint8_t d_free;                          /* 0: the kit follows the tempo (the default); 1: the kit has a tempo of its own (SEL) */
-static const uint8_t DEF[NP] = {42, 0, 30, 45, 0, 34, 50, 0, 0, 0, 0, 0, 64, 64, 64, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0,
+static const uint8_t DEF[NP] = {42, 0, 30, 45, 0, 34, 50, 0, 0, 0, 0, 0, 48, 60, 42, 54, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0,
                                 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 20, 0, 0, 0, 0, 50, 0, 30, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 static void set_defaults(void)
@@ -1945,14 +1925,14 @@ static void seq_key(uint32_t k)                 /* a key is heard; when REC is a
     }
 }
 
-static void draw_status(uint32_t bpm)           /* top left: the tempo, the number big and "BPM" small under it */
+static void draw_status(uint32_t bpm)           /* top left: the tempo, only the number (the font of the knob names) */
 {
     char s[6], *p = put_num(s, bpm);
     *p = 0;
-    cv_begin(60, 40, C_BG);                     /* 60 wide from x 12: it ends well before the title (x 86) */
-    dot_text(s, 0, 2, 9, C_LAB);
-    cv_text(1, 22, &FONT_S, "BPM", C_LAB);
-    cv_blit(12, 6);
+    cv_begin(60, 16, C_BG);                     /* 60 wide from x 12: it ends well before the title (x 86) */
+    cv_text(0, 0, &FONT_S, s, C_LAB);
+    cv_text(1, 0, &FONT_S, s, C_LAB);           /* drawn twice, one pixel apart: a little heavier than the battery percentage */
+    cv_blit(12, 8);
     lcd_sync();
 }
 
@@ -1996,10 +1976,10 @@ static uint32_t strip_draw(uint32_t tg)         /* under the knobs: the recordin
             uint32_t age = now - b_lit_ms[i], lf = age < 450u ? 1000u - age * 1000u / 450u : 0u;
             cv_rect((int32_t)(i * 15u), 24, 12, 16, am(C_WAV, 26u + ((ui_has >> i & 1u) ? 51u : 0u) + 179u * lf / 1000u));
         }
-    } else if (tg == 0u && a_mask) {            /* the arp: the same 16 squares as the bass, one lights at each note and fades */
+    } else if (tg == 0u) {                      /* the arp: the same 16 squares as the bass (faint when nothing plays), one lights at each note and fades */
         for (i = 0; i < 16u; i++) {
             uint32_t age = now - a_lit_ms[i], lf = age < 450u ? 1000u - age * 1000u / 450u : 0u;
-            cv_rect((int32_t)(i * 15u), 24, 12, 16, am(C_ARP, 26u + 51u + 179u * lf / 1000u));
+            cv_rect((int32_t)(i * 15u), 24, 12, 16, am(C_ARP, 26u + (a_mask ? 51u : 0u) + 179u * lf / 1000u));
         }
     } else shown = 0;
     if (shown) { cv_blit(0, STRIP_Y); lcd_sync(); }
