@@ -245,7 +245,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
 .lcd { position: absolute; left: 13.6%; top: 13.9%; width: 72.3%; height: 71.7%; background: #090b20; border-radius: .9cqw; container-type: inline-size;
   display: flex; flex-direction: column; padding: 4% 5% 3%; font-family: &quot;IBM Plex Sans&quot;, system-ui, sans-serif; color: #b098ff; overflow: hidden; }
 .lcd .t { display: block; width: 57%; margin: 0 auto 3%; image-rendering: pixelated; }
-.lcd .bat { position: absolute; right: 4%; top: 2.5%; width: 12%; height: 4.2%; border: .45cqw solid #b098ff; box-sizing: border-box; }
+.lcd .bat { position: absolute; right: 4%; top: 4.5%; width: 12%; height: 4.2%; border: .45cqw solid #b098ff; box-sizing: border-box; }
 .lcd .bat::after { content: &#x27;&#x27;; position: absolute; right: -2cqw; top: 25%; width: 1.4cqw; height: 50%; background: #b098ff; }
 .lcd .bat i { position: absolute; top: 18%; bottom: 18%; width: 17%; background: #b098ff; }
 .lcd .splash { position: absolute; inset: 0; background: #090b20; z-index: 5; opacity: 1; transition: opacity .5s; }
@@ -255,7 +255,8 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
 .lcd .r b { font-weight: 400; width: 5.2em; flex: none; white-space: nowrap; }
 .lcd .bar { flex: 1; height: 1.7cqw; height: round(1.7cqw, 1px); background: #1e1d44; align-self: center; }
 .lcd .bar i { display: block; height: 100%; background: var(--acc); width: 0; }
-.lcd .st { position: absolute; left: 5%; top: 3.4%; margin: 0; text-align: left; font-size: 4.6cqw; white-space: nowrap; color: #b098ff; }
+.lcd .bp { position: absolute; right: 3%; top: 12.5%; width: 14%; text-align: center; font-size: 4.4cqw; line-height: 1; color: #b098ff; }
+.lcd .st { position: absolute; left: 6.92cqw; top: 3.4%; margin: 0; text-align: left; font-size: 5.2cqw; white-space: nowrap; color: #b098ff; }
 .lcd[data-tgt=&quot;1&quot;] .t { color: var(--bass); }
 .lcd[data-tgt=&quot;1&quot;] .bar i { background: var(--bass); }
 .lcd[data-tgt=&quot;2&quot;] .bar i { background: #d278ff; }
@@ -329,9 +330,9 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
     &lt;span&gt;&lt;b&gt;PRESETS&lt;/b&gt; : &lt;i class=&quot;vc&quot; style=&quot;color:#ff7dcd&quot;&gt;ARP&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#fff&quot;&gt;/&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#70aaff&quot;&gt;WAV&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#fff&quot;&gt;/&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#b36bff&quot;&gt;DFX&lt;/i&gt;.&lt;/span&gt;
     &lt;span&gt;&lt;b&gt;ALGORITHM&lt;/b&gt; : Volume de chaque voix.&lt;/span&gt;
     &lt;span&gt;&lt;b&gt;KNOB 1 à 4&lt;/b&gt; : Jeu sur les voix.&lt;/span&gt;
+    &lt;span&gt;&lt;b&gt;REC&lt;/b&gt; : Record la voix.&lt;/span&gt;
+    &lt;span&gt;&lt;b&gt;PLAY&lt;/b&gt; : Play la voix.&lt;/span&gt;
     &lt;span&gt;&lt;b&gt;EDIT&lt;/b&gt; : Supprime le dernier record.&lt;/span&gt;
-    &lt;span&gt;&lt;b style=&quot;color:#ff9ad8&quot;&gt;REC&lt;/b&gt; : Record la voix.&lt;/span&gt;
-    &lt;span&gt;&lt;b style=&quot;color:#ff7dcd&quot;&gt;PLAY&lt;/b&gt; : Play la voix.&lt;/span&gt;
     &lt;span&gt;&lt;b&gt;HOME&lt;/b&gt; : Supprime tout le track.&lt;/span&gt;
   &lt;/div&gt;
 &lt;/main&gt;
@@ -346,7 +347,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
   /* ---------- three presets: BASS (played by hand), ARP (a chord you play loops by itself), DRUM (kick, snare, hat) ---------- */
   var PN = [&quot;BASS&quot;, &quot;ARP&quot;, &quot;DRUM/FX&quot;], PNAMES = [[&quot;ENV MOD&quot;, &quot;DECAY&quot;, &quot;RESO&quot;, &quot;CUTOFF&quot;], [&quot;DELAY&quot;, &quot;RANGE&quot;, &quot;CUTOFF&quot;, &quot;RUSH&quot;], [&quot;KICK&quot;, &quot;SNARE&quot;, &quot;HI-HAT&quot;, &quot;FX&quot;]];
   var ORDER = [1, 0, 2];                       /* the PRESETS knob: 1 ARP (the start), 2 DRUM/FX (the metronome), 3 BASS (placed on top) */
-  var PV0 = [[80, 90, 84, 88], [50, 34, 42, 0], [0, 0, 0, 0]];      /* knob 1 to 4 of each preset at power on */
+  var PV0 = [[64, 76, 58, 54], [50, 34, 42, 0], [0, 0, 0, 0]];      /* knob 1 to 4 of each preset at power on */
   var MIX0 = [127, 127, 127], OCT0 = [-1, 0, 0];
   var PV = PV0.map(function (q) { return q.slice(); }), MIXV = MIX0.slice(), octv = OCT0.slice();
   var M0 = PV0.map(function (q) { return (q[0] + q[1] + q[2] + q[3]) / 508; });      /* the average position of the 4 knobs at power on = the level you know */
@@ -610,14 +611,14 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
     if (la &gt; 32767) la = 32767; else if (la &lt; -32767) la = -32767;
     A.amp += (A.tgt - A.amp) &gt;&gt; 4;
     ya = Math.floor(la * A.amp / 32768);
-    return Math.floor(ya * (vol + 1) * (2000 - Math.floor(720 * AV[0] / 127)) / 262144);      /* as loud open as closed */
+    return Math.floor(ya * (vol + 1) * (1600 - Math.floor(576 * AV[0] / 127)) / 262144);      /* as loud open as closed */
   }
   function awFire(key, up) { var A = AW; A.incT = awNoteInc(KEY0 + key - 12 + 12 * octv[1] + up); A.inc = A.incT; A.gate = 1; A.envF = 32767; A.envA = 32767; }
   function awArpStep(m) {
     var A = AW, n = 0, t = m, up, j, k, s, i, per, q;
     if (!m) return;
     while (t) { n += t &amp; 1; t &gt;&gt;&gt;= 1; }
-    s = A.pos++; awLit[(s &gt;&gt; 1) &amp; 7] = T;
+    s = A.pos++; awLit[s &amp; 15] = T;
     var R = 2 + Math.floor(AV[5] * 3 / 128), M = R * n; per = 2 * M - 2; q = s % per; i = q &lt; M ? q : per - q;
     j = i % n; up = 12 * Math.floor(i / n);
     for (k = 0; k &lt; 27; k++) if ((m &gt;&gt; k) &amp; 1) { if (j === 0) break; j--; }
@@ -1047,7 +1048,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
   RV[41] = 64; RV[42] = 0; RV[43] = 20;          /* FINE in the middle, no DRIFT, a little static, as in the sweep you heard */
   function render(L, R, n) {
     var limK = 1 - Math.exp(-1 / (0.25 * FS)), mT = S.master &lt;= 40 ? 0.85 : 0.85 - (S.master - 40) / 60 * 0.32, mx = S.master / 100, level = (mx &lt;= 0.6 ? mx * mx * 0.75 : 0.27 + (mx - 0.6) * 0.55), detR = Math.pow(2, 9 / 1200), i, j, v;
-    var mxS = [MIXV[0] / 127 * 7.0, MIXV[1] / 127 * 2.8, 0, 0], mxD = MIXV[2] / 127 * 2.2, ca = 0, crEvery = 1, crLev = 256, crDrv = 1;
+    var mxS = [MIXV[0] / 127 * 5.6, MIXV[1] / 127 * 2.8, 0, 0], mxD = MIXV[2] / 127 * 2.2, ca = 0, crEvery = 1, crLev = 256, crDrv = 1;
     for (vi = 0; vi &lt; VN; vi++) {                /* one set of coefficients per voice and per block */
       v = VO[vi]; if (!v.on) continue;
       var P = v.pf || voiceP(v);      /* live: the arp keeps a fixed decay and env mod, the bass has them fixed near three quarters (P4 keeps the old ENV MOD / DECAY way) */
@@ -1195,7 +1196,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
   var bez = put(mk(&quot;div&quot;, &quot;bezel&quot;), 377.5, 163.5, 236, 238);
   bez.innerHTML = &#x27;&lt;div class=&quot;lcd&quot; id=&quot;lcd&quot; data-tgt=&quot;5&quot;&gt;&lt;img class=&quot;t&quot; id=&quot;lcdt&quot; alt=&quot;&quot; src=&quot;&quot;&gt;&#x27; +
     [0, 1, 2, 3].map(function (i) { return &#x27;&lt;div class=&quot;r&quot;&gt;&lt;b id=&quot;l&#x27; + i + &#x27;&quot;&gt;&lt;/b&gt;&lt;div class=&quot;bar&quot;&gt;&lt;i id=&quot;b&#x27; + i + &#x27;&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&#x27;; }).join(&quot;&quot;) +
-    &#x27;&lt;div class=&quot;r&quot;&gt;&lt;b&gt;VOLUME&lt;/b&gt;&lt;div class=&quot;bar&quot;&gt;&lt;i id=&quot;b4&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;canvas class=&quot;lv&quot; id=&quot;lv&quot; width=&quot;240&quot; height=&quot;64&quot;&gt;&lt;/canvas&gt;&lt;div class=&quot;st&quot; id=&quot;lcdst&quot;&gt;&lt;/div&gt;&lt;div class=&quot;bat&quot;&gt;&lt;i style=&quot;left:8%&quot;&gt;&lt;/i&gt;&lt;i style=&quot;left:30%&quot;&gt;&lt;/i&gt;&lt;/div&gt;&#x27; +
+    &#x27;&lt;div class=&quot;r&quot;&gt;&lt;b&gt;VOLUME&lt;/b&gt;&lt;div class=&quot;bar&quot;&gt;&lt;i id=&quot;b4&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;canvas class=&quot;lv&quot; id=&quot;lv&quot; width=&quot;240&quot; height=&quot;64&quot;&gt;&lt;/canvas&gt;&lt;div class=&quot;st&quot; id=&quot;lcdst&quot;&gt;&lt;/div&gt;&lt;div class=&quot;bat&quot;&gt;&lt;i style=&quot;left:8%&quot;&gt;&lt;/i&gt;&lt;i style=&quot;left:30%&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;div class=&quot;bp&quot;&gt;100%&lt;/div&gt;&#x27; +
     &#x27;&lt;div class=&quot;splash&quot; id=&quot;splash&quot;&gt;&lt;canvas id=&quot;dmc&quot; width=&quot;240&quot; height=&quot;240&quot; style=&quot;position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;&#x27;;
 
   var CODES = [&quot;KeyQ&quot;, &quot;Digit2&quot;, &quot;KeyW&quot;, &quot;Digit3&quot;, &quot;KeyE&quot;, &quot;Digit4&quot;, &quot;KeyR&quot;, &quot;KeyZ&quot;, &quot;KeyS&quot;, &quot;KeyX&quot;, &quot;KeyD&quot;, &quot;KeyC&quot;, &quot;KeyV&quot;, &quot;KeyG&quot;, &quot;KeyB&quot;, &quot;KeyH&quot;, &quot;KeyN&quot;, &quot;KeyJ&quot;, &quot;KeyM&quot;, &quot;Comma&quot;, &quot;KeyL&quot;, &quot;Period&quot;, &quot;Semicolon&quot;, &quot;Slash&quot;, &quot;KeyI&quot;, &quot;Digit9&quot;, &quot;KeyO&quot;];
@@ -1312,7 +1313,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
     lvx.clearRect(0, 0, W, H);
     if (pr &gt;= 0) {
       lvc.style.visibility = &quot;visible&quot;;
-      var isArp = S.part === 1, col = &quot;255,125,205&quot;, y0 = 24, h = 16, n = isArp ? 4 : 16;
+      var isArp = S.part === 1, col = &quot;255,125,205&quot;, y0 = 24, h = 16, n = 16;
       lvx.fillStyle = &quot;rgba(&quot; + col + &quot;,.22)&quot;; lvx.fillRect(0, y0, W, h);
       lvx.fillStyle = &quot;rgba(&quot; + col + &quot;,.95)&quot;; lvx.fillRect(0, y0, Math.round(W * pr), h);
       lvx.fillStyle = &quot;rgba(255,255,255,.35)&quot;;
@@ -1337,11 +1338,11 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
         var lf = kLit[i] === undefined ? 0 : Math.max(0, 1 - (T - kLit[i]) / (0.45 * FS));
         lvx.fillStyle = &quot;rgba(112,170,255,&quot; + (0.1 + (rk[i] ? 0.2 : 0) + 0.7 * lf) + &quot;)&quot;; lvx.fillRect(i * 15, 24, 12, 16);
       }
-    } else if (S.part === 1 &amp;&amp; ((ARPS[0].live | ARPS[0].mask) &gt;&gt;&gt; 0)) {      /* the ARP: 8 soft squares, one lights at each pair of notes and fades slowly */
+    } else if (S.part === 1) {      /* the ARP: 8 soft squares, one lights at each pair of notes and fades slowly */
       lvc.style.visibility = &quot;visible&quot;;
-      for (i = 0; i &lt; 8; i++) {
-        var la2 = awLit[i] === undefined ? 0 : Math.max(0, 1 - (T - awLit[i]) / (0.7 * FS));
-        lvx.fillStyle = &quot;rgba(255,125,205,&quot; + (0.08 + 0.6 * la2) + &quot;)&quot;; lvx.fillRect(i * 30 + 1, 28, 28, 8);
+      for (i = 0; i &lt; 16; i++) {
+        var la2 = awLit[i] === undefined ? 0 : Math.max(0, 1 - (T - awLit[i]) / (0.45 * FS));
+        lvx.fillStyle = &quot;rgba(255,125,205,&quot; + (0.1 + (((ARPS[0].live | ARPS[0].mask) &gt;&gt;&gt; 0) ? 0.2 : 0) + 0.7 * la2) + &quot;)&quot;; lvx.fillRect(i * 15, 24, 12, 16);
       }
     } else lvc.style.visibility = &quot;hidden&quot;;
   }
@@ -1363,7 +1364,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
     for (var i = 0; i &lt; 4; i++) { $(&quot;l&quot; + i).textContent = PNAMES[S.part][i]; $(&quot;b&quot; + i).style.width = (PV[S.part][i] / 127 * 100) + &quot;%&quot;; }
     $(&quot;b4&quot;).style.width = (MIXV[S.part] / 127 * 100) + &quot;%&quot;;
     var tt = TITLES[S.part]; if ($(&quot;lcdt&quot;).getAttribute(&quot;data-p&quot;) !== &quot;&quot; + S.part) { $(&quot;lcdt&quot;).src = tt.src; $(&quot;lcdt&quot;).style.width = (tt.w * 0.85 / 240 * 100) + &quot;%&quot;; $(&quot;lcdt&quot;).setAttribute(&quot;data-p&quot;, S.part); } $(&quot;lcd&quot;).dataset.tgt = [&quot;1&quot;, &quot;0&quot;, &quot;4&quot;][S.part];
-    $(&quot;lcdst&quot;).textContent = S.bpm + &quot; BPM&quot;;
+    $(&quot;lcdst&quot;).textContent = S.bpm;
     drawLoop();
     btnEls.rec.classList.toggle(&quot;lit&quot;, recState === 2 || ARPS[0].cap || ARPS[1].cap || (recArm &amp;&amp; (Math.floor(Date.now() / 280) % 2) === 1));
     knobs.forEach(function (el) { el.update(); });
@@ -1433,9 +1434,9 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
       &#x27;&lt;b&gt;PRESETS&lt;/b&gt;: &lt;i class=&quot;vc&quot; style=&quot;color:#ff7dcd&quot;&gt;ARP&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#fff&quot;&gt;/&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#70aaff&quot;&gt;WAV&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#fff&quot;&gt;/&lt;/i&gt; &lt;i class=&quot;vc&quot; style=&quot;color:#b36bff&quot;&gt;DFX&lt;/i&gt;.&#x27;,
       &quot;&lt;b&gt;ALGORITHM&lt;/b&gt;: Volume of each voice.&quot;,
       &quot;&lt;b&gt;KNOB 1 to 4&lt;/b&gt;: Play with the voices.&quot;,
+      &#x27;&lt;b&gt;REC&lt;/b&gt;: Records the voice.&#x27;,
+      &#x27;&lt;b&gt;PLAY&lt;/b&gt;: Plays the voice.&#x27;,
       &quot;&lt;b&gt;EDIT&lt;/b&gt;: Deletes the last record.&quot;,
-      &#x27;&lt;b style=&quot;color:#ff9ad8&quot;&gt;REC&lt;/b&gt;: Records the voice.&#x27;,
-      &#x27;&lt;b style=&quot;color:#ff7dcd&quot;&gt;PLAY&lt;/b&gt;: Plays the voice.&#x27;,
       &quot;&lt;b&gt;HOME&lt;/b&gt;: Deletes the whole track.&quot;
     ], aria: &quot;Fm-1 front panel&quot;, unused: &quot;Not used in this firmware&quot;
   };
