@@ -100,7 +100,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
 .hb { appearance: none; border: 0; padding: 0; cursor: pointer; color: #fff; font: 800 1.55cqw/1.1 var(--f-hw); letter-spacing: .03em;
   display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1.5cqw;
   background: linear-gradient(180deg, var(--btn-hi), var(--btn)); box-shadow: 0 .35cqw 0 #2a1850, inset 0 .12cqw 0 #ffffff55; }
-.hb:not([aria-label="HOME"]):not([aria-label="REC"]):not([aria-label="EDIT"]):not([aria-label="OCTD"]):not([aria-label="OCTU"]) { pointer-events: none; cursor: default; }
+.hb:not([aria-label="HOME"]):not([aria-label="REC"]) { pointer-events: none; cursor: default; }
 .hb:active { transform: translateY(.2cqw); box-shadow: 0 .15cqw 0 #2a1850, inset 0 .12cqw 0 #ffffff55; }
 .hb.lit { background: linear-gradient(180deg, #ffa6dc, #e868b8); box-shadow: 0 .35cqw 0 #2a1850, 0 0 1.8cqw #ff7dcd, inset 0 .12cqw 0 #ffffffaa; }
 .hb:focus-visible { outline: .25cqw solid #fff; outline-offset: .2cqw; }
@@ -143,7 +143,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
 
   <div class="legend">
     <span><b>MASTER</b> : Volume général.</span>
-    <span><b>SELECT</b> : Bpm.</span>
+    <span><b>SELECT</b> : BPM.</span>
     <span><b>PRESETS</b> : <i class="vc" style="color:#ff7dcd">ARP</i> <i class="vc" style="color:#fff">/</i> <i class="vc" style="color:#70aaff">WAV</i>.</span>
     <span><b>ALGORITHM</b> : Volume de chaque voix.</span>
     <span><b>KNOB 1 à 4</b> : Jeu sur les voix.</span>
@@ -160,13 +160,13 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
   var FS = 44100, ctx = null, node = null;
 
   /* ---------- two presets: BASS (played by hand) and ARP (a chord you play loops by itself) ---------- */
-  var PN = ["BASS", "ARP"], PNAMES = [["ENV MOD", "DECAY", "RESO", "CUTOFF"], ["DELAY", "RANGE", "CUTOFF", "RUSH"]];
+  var PN = ["BASS", "ARP"], PNAMES = [["ENV", "RESO", "CUTOFF", "FM"], ["DELAY", "RANGE", "CUTOFF", "RUSH"]];
   var ORDER = [1, 0];                          /* the PRESETS knob: 1 ARP (the start), 2 WAV */
-  var PV0 = [[48, 60, 42, 54], [50, 34, 42, 0]];      /* knob 1 to 4 of each preset at power on */
+  var PV0 = [[48, 42, 54, 0], [50, 34, 42, 0]];      /* knob 1 to 4 of each preset at power on */
   var MIX0 = [127, 127], OCT0 = [-1, 0];
   var PV = PV0.map(function (q) { return q.slice(); }), MIXV = MIX0.slice(), octv = OCT0.slice();
-  var M0 = PV0.map(function (q) { return (q[0] + q[1] + q[2] + q[3]) / 508; });      /* the average position of the 4 knobs at power on = the level you know */
-  function P4(p) { var q = PV[p]; return [q[3], q[2], q[1], q[0]]; }     /* [cutoff, reso, decay, env mod] */
+  var M0 = [(48 + 60 + 42 + 54) / 508, (50 + 34 + 42 + 0) / 508];      /* the average position of the 4 knobs at power on = the level you know */
+  function P4(p) { var q = PV[p]; if (p === 0) return [q[2], q[1], Math.min(127, q[0] + 12), q[0], q[3]]; return [q[3], q[2], q[1], q[0], 0]; }     /* [cutoff, reso, decay, env mod, fm]: on the WAV, ENV moves the env mod and the decay together */
   var playing = true, doneUntil = 0, recTicks = 0;
   var STEPS = 16, gstep = 0, pos = 0, cnt = 0, stepLen = 6615, T = 0, pendVel = 0.85;
   var nHeld = 0, bassVoice = null;
@@ -287,10 +287,6 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
         playing = false; recState = 0; ARPS[0].cap = false; ARPS[1].cap = false; recArm = false;
         for (var pi2 = 0; pi2 < VN; pi2++) if (VO[pi2].live < 0) { VO[pi2].gate = false; VO[pi2].gcnt = 0; }
       } else { playing = true; gstep = 0; cnt = 0; stepAction(); }
-    } else if (name === "edit") {                       /* erases the track you are on, the others stay */
-      if (S.part === 0) { bassEv = []; recState = 0; bInfo = {}; endVoice(bPlayVoice, bpId); }
-      else if (S.part === 1) { var ae = arpOf(S.part); ae.mask = 0; ae.cap = false; endVoice(ae.voice, ae.id); }
-      recArm = false;
     } else if (name === "rec") {
       if (recState === 2) { recState = 0; recArm = false; } else if (S.part !== 3 && !ARPS[0].cap) recArm = !recArm;
     } else if (name === "home") {
@@ -299,8 +295,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
       for (var hi2 = 0; hi2 < 2; hi2++) { ARPS[hi2].mask = 0; ARPS[hi2].live = 0; ARPS[hi2].pos = 0; ARPS[hi2].cap = false; }
       PV = PV0.map(function (q) { return q.slice(); }); MIXV = MIX0.slice(); octv = OCT0.slice(); S.bpm = 90; applyTempo(); awHtail = 5 * FS;
       for (var i = 0; i < VN; i++) { VO[i].gate = false; VO[i].live = -1; }
-    } else if (name === "octd") { if (S.part < 2 && octv[S.part] > OCT0[S.part] - 1) octv[S.part]--; }
-    else if (name === "octu") { if (S.part < 2 && octv[S.part] < OCT0[S.part] + 1) octv[S.part]++; }
+    }
   }
 
   /* ---------- sound ---------- */
@@ -363,6 +358,11 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
     if (la > 32767) la = 32767; else if (la < -32767) la = -32767;
     A.amp += (A.tgt - A.amp) >> 4;
     ya = Math.floor(la * A.amp / 32768);
+    if (AV[0] > 64) {                            /* DIRT (the ARP's CUTOFF, from the middle): the further it opens, the more the signal is saturated and made dirty */
+      var du = Math.min(63, AV[0] - 64), dg = 256 + Math.floor(du * du * 1280 / 3969);
+      ya = Math.floor(Math.tanh(ya * dg / 256 / 32768) * 32768);
+      ya = Math.floor(ya * (256 - Math.floor(138 * du * (126 - du) / 3969)) / 256);
+    }
     return Math.floor(ya * (vol + 1) * (1600 - Math.floor(576 * AV[0] / 127)) / 262144);      /* as loud open as closed */
   }
   function awFire(key, up) { var A = AW; A.incT = awNoteInc(KEY0 + key - 12 + 12 * octv[1] + up); A.inc = A.incT; A.gate = 1; A.envF = 32767; A.envA = 32767; }
@@ -385,7 +385,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
       var d = P[2] / 127, tauA = 0.05 + 1.6 * d * d;
       v.kA = 1 - Math.exp(-1 / (tauA * FS)); v.kF = 1 - Math.exp(-1 / (tauA * 0.8 * FS)); v.kR = 1 - Math.exp(-1 / ((v.longRel ? 1.1 : 0.03 + 0.35 * d) * FS)); v.sus = Math.min(1, d * 1.6);
       v.base = 50 * Math.pow(v.src === 1 ? 220 : 260, P[0] / 127); v.envOct = 0.3 + 4.5 * P[3] / 127;
-      v.k = v.src === 0 ? Math.min(4.3, Math.pow(P[1] / 127, 0.8) * 4.1) : Math.min(4.15, P[1] / 127 * 3.85); v.gain = 1 + v.k * 0.35; v.drv = v.src === 1 ? 1.2 + 1.4 * Math.pow(P[0] / 127, 2) : 1.2 + 0.5 * Math.pow(P[0] / 127, 2); v.fold = 0; v.fm = 0; v.vg = Math.max(0.35, 1 + 0.6 * ((P[0] + P[1] + P[2] + P[3]) / 508 - M0[v.src]));
+      v.k = v.src === 0 ? Math.min(4.3, Math.pow(P[1] / 127, 0.8) * 4.1) : Math.min(4.15, P[1] / 127 * 3.85); v.gain = 1 + v.k * 0.35; v.drv = v.src === 1 ? 1.2 + 1.4 * Math.pow(P[0] / 127, 2) : 1.2 + 0.5 * Math.pow(P[0] / 127, 2); v.fg = P[4] ? 1 + 2.5 * Math.pow(P[4] / 127, 2) : 0; v.fm = P[4] ? 0.7 * Math.pow(P[4] / 127, 2) : 0; v.fmk = P[4] / 127; v.dtF = Math.pow(2, 40 * v.fmk / 1200);      /* FM knob: the more it is turned, the lower the modulator and the more the two saws are out of tune (up to 40 cents each way) */ v.vg = Math.max(0.35, 1 + 0.6 * ((P[0] + P[1] + P[2] + P[3]) / 508 - M0[v.src]));
     }
     curAm = 1;
     var atkInc = 1 / (0.002 * FS), dlk = 0, wetA = dlk * 2.0, fbA = 0.3 + 0.64 * dlk, rfb = 0.82 + 0.1 * dlk, rvAmt = dlk * dlk * 1.3, dtL = Math.min(DM - 8, stepLen * 3), dtR = Math.min(DM - 8, stepLen * 6);
@@ -429,10 +429,12 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
         else { v.atk = false; v.a -= v.a * v.kR; if (v.a < 0.0004) { v.on = false; continue; } }
         v.fe -= v.fe * v.kF;
         v.lfo += 0.3 / FS; if (v.lfo > 1) v.lfo -= 1;
-        var wob = 1.0012 + 0.0012 * (Math.sin(TP * v.lfo) - 1), f1 = v.f * wob, f2 = v.f * detR * (2 - wob), f3 = v.f * 0.4996;
+        var wob = 1.0012 + 0.0012 * (Math.sin(TP * v.lfo) - 1), f1 = v.f * wob / v.dtF, f2 = v.f * detR * (2 - wob) * v.dtF, f3 = v.f * 0.4996;
         var i1 = f1 / FS, i2 = f2 / FS, i3 = f3 / FS;
         v.ph1 += i1; if (v.ph1 >= 1) v.ph1 -= 1; v.ph2 += i2; if (v.ph2 >= 1) v.ph2 -= 1; v.ph3 += i3; if (v.ph3 >= 1) v.ph3 -= 1;
-        var md = v.fm ? Math.sin(TP * v.ph3) * v.fm : 0, q1 = v.ph1 + md, q2 = v.ph2 + md;      /* FM: the sub oscillator bends the two saws */
+        var md = 0;
+        if (v.fm) { v.phm = (v.phm || 0) + v.f * (2.4142 + 2 * v.fe) * (1 - 0.8 * v.fmk) / FS; v.phm -= Math.floor(v.phm); md = Math.sin(TP * v.phm) * v.fm * (0.35 + 0.65 * v.fe); }      /* FM: a sine that is not in tune with the note, and slides down as it fades: a laser, a spaceship */
+        var q1 = v.ph1 + md, q2 = v.ph2 + md;      /* FM: the sub oscillator bends the two saws */
         q1 -= Math.floor(q1); q2 -= Math.floor(q2);
         var s1 = 2 * q1 - 1 - pb(q1, i1), s2 = 2 * q2 - 1 - pb(q2, i2);
         var s3 = (v.ph3 < 0.5 ? 1 : -1) + pb(v.ph3, i3) - pb((v.ph3 + 0.5) % 1, i3);
@@ -441,7 +443,9 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
         var gc = v.gc;
         var u = Math.tanh(x * v.drv - v.ke * v.s4);
         v.s1 += gc * (u - v.s1); v.s2 += gc * (v.s1 - v.s2); v.s3 += gc * (v.s2 - v.s3); v.s4 += gc * (v.s3 - v.s4);
-        var vo = Math.tanh(v.s4 * v.a * v.gain * 1.6) * v.vel * mxS[v.src] * v.vg;
+        var s4f = v.s4;
+        if (v.fg) { var fz = s4f * v.fg, fp = fz + 0.75, fq = ((fp % 3) + 3) % 3; s4f = fq < 1.5 ? fq - 0.75 : 2.25 - fq; }      /* FOLD (the FM knob, in its upper half): the wave is folded back on itself */
+        var vo = Math.tanh(s4f * v.a * v.gain * 1.6) * v.vel * mxS[v.src] * v.vg;
         if (v.src === 1) asum += vo; else sum += vo;
       }
       /* two groups: the bass is never squeezed; the arp is the one that gives way if it gets too loud */
@@ -480,10 +484,9 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
     if (w) el.style.width = (w / 10) + "%"; if (h) el.style.height = (h / 6.13) + "%";
     dev.appendChild(el); return el;
   }
-  put(mk("div", "rec"), 730, 236.5, 394, 137);
-  put(mk("div", "rec"), 136, 281, 158, 47);
+  put(mk("div", "rec"), 856, 268, 144, 74);
   put(mk("div", "rec kp"), 499, 450, 918, 210);
-  [[272, 452], [442, 452], [665, 452], [833, 452], [728, 236]].forEach(function (c) { put(mk("i", "dot"), c[0], c[1], 7, 7); });
+  [[272, 452], [442, 452], [665, 452], [833, 452]].forEach(function (c) { put(mk("i", "dot"), c[0], c[1], 7, 7); });
 
   var bez = put(mk("div", "bezel"), 377.5, 163.5, 236, 238);
   bez.innerHTML = '<div class="lcd" id="lcd" data-tgt="5"><img class="t" id="lcdt" alt="" src="">' +
@@ -535,7 +538,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code in codeToKey) { e.preventDefault(); if (!e.repeat && !kdown[e.code]) { kdown[e.code] = 1; hold(codeToKey[e.code], 1); } return; }
     if (e.repeat) return;
-    var m = { Space: "rec", Backspace: "edit", Enter: "home" }[e.code];
+    var m = { Space: "rec", Enter: "home" }[e.code];
     if (m) { e.preventDefault(); press(m); }
   });
   window.addEventListener("keyup", function (e) { if (kdown[e.code]) { delete kdown[e.code]; hold(codeToKey[e.code], -1); } });
@@ -582,19 +585,16 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
     makeKnob(x, 95, "KNOB" + (j + 1), 0, 127, function () { return PV[S.part][j]; }, function (v) { PV[S.part][j] = v; }, 110);
   });
 
-  var HB = [["fx", "FX", 575, 205], ["sel", "SEL", 637, 205], ["env", "ENV", 699, 205], ["lfo", "LFO", 762, 205], ["edit", "EDIT", 824, 205], ["glo", "GLO", 887, 205],
-            ["home", "HOME", 575, 268], ["save", "SAVE", 637, 268], ["arp", "ARP", 699, 268], ["seq", "SEQ", 762, 268], ["play", "", 824, 268], ["rec", "REC", 887, 268]];
-  var ACTIVE = { home: 1, rec: 1, edit: 1, octd: 1, octu: 1 }, btnEls = {};
+  var HB = [["rec", "REC", 825, 268], ["home", "HOME", 887, 268]];
+  var ACTIVE = { home: 1, rec: 1 }, btnEls = {};
   function addBtn(id, label, cx, cy, w, h) {
     var b = mk("button", "hb"); b.type = "button"; b.setAttribute("aria-label", id.toUpperCase());
-    if (id === "play") b.innerHTML = '<span class="g">PLAY</span><span class="rd">STOP</span>';
-    else if (id === "rec") b.innerHTML = '<span class="rd">REC</span>';
+    if (id === "rec") b.innerHTML = '<span class="rd">REC</span>';
     else b.textContent = label;
     if (ACTIVE[id]) b.addEventListener("click", function () { press(id); }); else b.title = window.__lang === "en" ? "Not used in this firmware" : "Pas utilisé dans ce firmware";
     put(b, cx, cy, w, h); btnEls[id] = b;
   }
   HB.forEach(function (d) { addBtn(d[0], d[1], d[2], d[3], 54, 54); });
-  addBtn("octd", "OCT-", 96, 281, 62, 38); addBtn("octu", "OCT+", 176, 281, 62, 38);
 
   var NN = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
   function nname(n) { return NN[n % 12] + (Math.floor(n / 12) - 1); }
@@ -712,7 +712,7 @@ h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--
     hint: "Turn the Fm-1 on.<br>Click the <b>Fm-1 OFF</b> button",
     legend: [
       "<b>MASTER</b>: Overall volume.",
-      "<b>SELECT</b>: Bpm.",
+      "<b>SELECT</b>: BPM.",
       '<b>PRESETS</b>: <i class="vc" style="color:#ff7dcd">ARP</i> <i class="vc" style="color:#fff">/</i> <i class="vc" style="color:#70aaff">WAV</i>.',
       "<b>ALGORITHM</b>: Volume of each voice.",
       "<b>KNOB 1 to 4</b>: Play with the voices.",
