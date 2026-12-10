@@ -7,271 +7,69 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ARP WAV">
-<meta name="theme-color" content="#090b20">
-<link rel="apple-touch-icon" href="favicon.png">
-<link rel="icon" type="image/png" href="favicon.png">
+<meta name="theme-color" content="#b770c2">
+<link rel="apple-touch-icon" href="icone-iphone.png">
+<link rel="icon" type="image/png" href="icone-iphone.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>ARP WAV</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@500;600&family=Nunito:wght@700;800&family=IBM+Plex+Sans:wght@400&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
-/* Layout: the Fm-1 drawn from its photo (1000 x 613): knobs top, screen centre, 12 buttons right, 27 keys along the bottom.
-   Colours are sampled from that photo. The page around it is a dark ground. */
-:root {
-  color-scheme: dark;
-  --bg: #090b20; --ink: #e8e9ff; --dim: #a2a7d6; --edge: #262a5c; --green: #cdffb9; --acc: #ff7dcd; --bass: #70aaff;
-  --body: #b770c2; --body-hi: #c286cb; --recess: #4a3480; --kpanel: #4a3480; --btn: #4f3585; --btn-hi: #624996;
-  --pill: #4f3585; --slot: #f9f8fa; --knob: #1c1b1a; --bezel: #070709; --plabel: #fbf7ff; --red: #e0503f; --dot: #201d3f;
-  --f-lcd: "Share Tech Mono", "Courier New", monospace;
-  --f-ui: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
-  --f-disp: "Special Elite", "Courier New", monospace; --f-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --f-hw: "Nunito", "Segoe UI", Arial, sans-serif;
-}
 * { box-sizing: border-box; }
-html, body { margin: 0; }
-body {
-  background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-size: 16px;
-  padding-block: 20px 40px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  -webkit-user-select: none; user-select: none; touch-action: manipulation;
-}
-main { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-h1 { margin: 0; font: 400 clamp(40px, 8vw, 64px)/1 var(--f-disp); }
-h1 .a { color: var(--acc); } h1 .w { color: var(--bass); } h1 .n { color: var(--green); }
-.sub { margin: 10px 0 0; color: var(--dim); font-size: 17px; letter-spacing: .03em; }
-.row2 { margin-top: 22px; display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
-.go { width: 6.6em; text-align: center; appearance: none; border: 0; background: #7a4fe0; color: #fff; font: 700 18px var(--f-ui); letter-spacing: .02em; padding: 7px 0; border-radius: 6px; cursor: pointer; transition: background .15s, transform .1s; }
-.go.alt { background: transparent; color: var(--ink); border: 1px solid var(--edge); }
-.go:hover { background: #8a64ea; }
-.go:active { transform: translateY(1px); }
-.go.on { background: #ff5cbd; color: #fff; }
-.go:disabled { opacity: .5; cursor: default; }
-.go:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.hint { color: #fff; font: 400 15px/1.4 var(--f-lcd); }
-.hint b { color: #7a4fe0; font-weight: 700; }
-.hint.off { visibility: hidden; }
-.status { color: var(--dim); font-size: 15px; }
-
-.stage { overflow-x: auto; padding-bottom: 8px; }
-.device { position: relative; container-type: inline-size; width: 100%; min-width: 0; max-width: 1000px; margin: 0 auto; aspect-ratio: 1000 / 613;
-  border-radius: 3% / 4.9%; background: linear-gradient(180deg, var(--body-hi), var(--body) 40%); font-family: var(--f-hw);
-  box-shadow: 0 22px 44px #0009, inset 0 2px 0 #ffffff55; }
-.device > * { position: absolute; }
-.rec { background: var(--recess); border-radius: 2.4cqw; box-shadow: inset 0 .35cqw .8cqw #0007, 0 .1cqw 0 #ffffff40; }
-.rec.kp { background: var(--kpanel); border-radius: 3.4cqw; }
-.dot { background: var(--dot); border-radius: 50%; }
-
-.knob { display: flex; flex-direction: column; align-items: center; gap: .3cqw; width: 12%; outline: none; cursor: ns-resize; touch-action: none; }
-.knob .kl { font-size: 1.45cqw; font-weight: 800; letter-spacing: .06em; color: var(--plabel); height: 1.9cqw; line-height: 1.9cqw; pointer-events: none; }
-.knob svg { width: 5.6cqw; height: 5.6cqw; display: block; pointer-events: none; filter: drop-shadow(0 .3cqw .3cqw #0006); }
-.knob .v { font-size: 1.25cqw; font-weight: 800; color: #3b2a58; height: 1.7cqw; line-height: 1.7cqw; white-space: nowrap; pointer-events: none; }
-.knob:focus-visible svg circle.body { stroke: #fff; stroke-width: 3; }
-
-.bezel { background: var(--bezel); border-radius: 2.4cqw; box-shadow: inset 0 0 0 .2cqw #2a2a30; }
-.lcd { position: absolute; left: 13.6%; top: 13.9%; width: 72.3%; height: 71.7%; background: #090b20; border-radius: .9cqw; container-type: inline-size;
-  display: flex; flex-direction: column; padding: 4% 5% 3%; font-family: "IBM Plex Sans", system-ui, sans-serif; color: #b098ff; overflow: hidden; }
-.lcd .t { display: block; width: 57%; margin: 0 auto 3%; image-rendering: pixelated; }
-.lcd .bat { position: absolute; right: 4%; top: 2.5%; width: 12%; height: 4.2%; border: .45cqw solid #b098ff; box-sizing: border-box; }
-.lcd .bat::after { content: ''; position: absolute; right: -2cqw; top: 25%; width: 1.4cqw; height: 50%; background: #b098ff; }
-.lcd .bat i { position: absolute; top: 18%; bottom: 18%; width: 17%; background: #b098ff; }
-.lcd .splash { position: absolute; inset: 0; background: #090b20; z-index: 5; opacity: 1; transition: opacity .5s; }
-.lcd .splash img { display: none; position: absolute; left: 50%; transform: translateX(-50%); image-rendering: pixelated; opacity: 0; }
-.lcd .splash.off { opacity: 0; pointer-events: none; }
-.lcd .r { display: flex; align-items: center; gap: 4cqw; height: 11.2%; font-size: 6.2cqw; }
-.lcd .r b { font-weight: 400; width: 5.2em; flex: none; white-space: nowrap; }
-.lcd .bar { flex: 1; height: 1.7cqw; height: round(1.7cqw, 1px); background: #1e1d44; align-self: center; }
-.lcd .bar i { display: block; height: 100%; background: var(--acc); width: 0; }
-.lcd .bp { position: absolute; right: 3%; top: 10.5%; width: 14%; text-align: center; font-size: 4.4cqw; line-height: 1; color: #b098ff; }
-.lcd .st { position: absolute; left: 6.92cqw; top: 3.4%; margin: 0; text-align: left; font-size: 5.2cqw; white-space: nowrap; color: #b098ff; }
-.lcd[data-tgt="1"] .t { color: var(--bass); }
-.lcd[data-tgt="1"] .bar i { background: var(--bass); }
-.lcd[data-tgt="2"] .bar i { background: #d278ff; }
-.lcd[data-tgt="3"] .bar i { background: #d278ff; }
-.lcd[data-tgt="5"] .bar i { background: #ffb870; }
-.lcd[data-tgt="6"] .bar i { background: #6fe3e0; }
-.sqg { display: none; grid-template-columns: repeat(8, 1fr); gap: 1.4cqw; margin-top: 3cqw; }
-.lcd[data-tgt="5"] .sqg { display: grid; }
-.sqg i { display: block; height: 8.4cqw; border: .5cqw solid #4a3420; border-radius: .7cqw; color: #ffb870; font: normal 4.1cqw/7.4cqw var(--f-lcd); text-align: center; overflow: hidden; font-style: normal; }
-.sqg i.on { background: #3d2a17; }
-.sqg i.cur { border-color: #fff; }
-.sqg i.pend { color: #fff; opacity: .55; }
-.lv { display: block; width: 100%; height: 23cqw; margin-top: 2.5cqw; }
-.lcd[data-tgt="0"] .bar i { background: #ff7dcd; }
-.lcd[data-tgt="1"] .bar i { background: #70aaff; }
-.lcd[data-tgt="0"] .tl { color: #ff7dcd; }
-.lcd[data-tgt="1"] .tl { color: var(--bass); }
-.lcd[data-tgt="4"] .tl { color: #b36bff; }
-.sqg i.stk { box-shadow: inset 0 -1.1cqw 0 #ffb870; }
-.sqg i.pl { background: #ffb870; color: #2a1a0a; }
-
-.hb { appearance: none; border: 0; padding: 0; cursor: pointer; color: #fff; font: 800 1.55cqw/1.1 var(--f-hw); letter-spacing: .03em;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1.5cqw;
-  background: linear-gradient(180deg, var(--btn-hi), var(--btn)); box-shadow: 0 .35cqw 0 #2a1850, inset 0 .12cqw 0 #ffffff55; }
-.hb:not([aria-label="HOME"]):not([aria-label="REC"]) { pointer-events: none; cursor: default; }
-.hb:active { transform: translateY(.2cqw); box-shadow: 0 .15cqw 0 #2a1850, inset 0 .12cqw 0 #ffffff55; }
-.hb.lit { background: linear-gradient(180deg, #ffa6dc, #e868b8); box-shadow: 0 .35cqw 0 #2a1850, 0 0 1.8cqw #ff7dcd, inset 0 .12cqw 0 #ffffffaa; }
-.hb:focus-visible { outline: .25cqw solid #fff; outline-offset: .2cqw; }
-.hb .g { color: var(--acc); } .hb .rd { color: var(--acc); }
-.hb[aria-label="REC"].lit, .hb[aria-label="PLAY"].lit { background: linear-gradient(180deg, #ffb2e2, #ff7dcd); box-shadow: 0 .35cqw 0 #8c3c7c, 0 0 1.8cqw #ff7dcd, inset 0 .12cqw 0 #ffffffaa; }
-.knob .v { display: none; }
-
-.pill { border-radius: 2.8cqw; cursor: pointer; touch-action: none; display: block;
-  background: linear-gradient(180deg, #7653b0, #5f3c9c); box-shadow: 0 .4cqw 0 #2a1850, inset 0 .14cqw 0 #ffffff30; }
-.pill.lit { background: linear-gradient(180deg, #8863bc, #7050aa); }
-.pill .slot { position: absolute; left: 50%; top: 17%; width: 12%; height: 56%; transform: translateX(-50%); background: #e9e4f4; border-radius: 1cqw; }
-.pill.b .slot { top: 30%; height: 30%; width: 11%; }
-.pill .pk { display: none; }
-.pill.b.last .slot { top: 22%; height: 56%; width: 12%; }
-.pill.lit .slot { background: #eef6ff; box-shadow: 0 0 1.6cqw 0.3cqw #bcd8ff; }
-.pill .pl { position: absolute; left: 0; right: 0; bottom: 9%; text-align: center; font-size: 1.3cqw; font-weight: 800; color: var(--plabel); letter-spacing: .04em; pointer-events: none; }
-.pill .pk { position: absolute; left: 0; right: 0; bottom: 5%; text-align: center; font-size: .95cqw; font-weight: 800; color: #fff; opacity: .5; pointer-events: none; }
-.pill.b .pk { bottom: auto; top: 3%; }
-
-.legend { margin-top: 30px; display: flex; flex-direction: column; gap: 6px; font: 400 15px/1.4 var(--f-lcd); color: var(--dim); max-width: 760px; }
-.legend span i.vc { font-style: normal; font-weight: 600; letter-spacing: .06em; }
-.legend span b { color: var(--ink); font-weight: 600; letter-spacing: .06em; }
-.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
-.help { margin: 0; color: var(--dim); font-size: 16px; line-height: 1.45; max-width: 70ch; }
-.help b { color: var(--ink); font-weight: 600; }
-
-.lcd .tl { text-align: center; font: 400 10cqw/17cqw var(--f-disp); color: #ffb870; margin: 0 auto 3%; white-space: nowrap; letter-spacing: .02em; }
-.hb[aria-label="REC"] .rd { color: #ff9ad8; }
-
-/* ---- iPhone: the Fm-1 held upright. The same 1000-unit drawing, 1700 units tall; everything is bigger and under the thumbs ---- */
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-body { padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) 0; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
-main { max-width: none; gap: 0; height: 100%; align-items: center; }
-.row2 { margin: 0; padding: 8px 16px; width: 100%; justify-content: space-between; gap: 10px; flex: none; flex-wrap: nowrap; }
-.go { width: auto; padding: 9px 18px; font-size: 19px; }
-.hint { font-size: 13px; line-height: 1.25; text-align: right; }
-.stage { overflow: visible; padding: 0; width: 100%; flex: 1; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
-.device { aspect-ratio: 1000 / 1500; max-width: none; margin: 0;
-  width: min(100vw, calc((100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px) * 1000 / 1500));
-  border-radius: 5cqw; touch-action: none; }
-.legend { display: none; }
-.rec { border-radius: 4cqw; }
-.knob .kl { font-size: 3.3cqw; height: 4.4cqw; line-height: 4.4cqw; }
-.knob svg { width: 11cqw; height: 11cqw; }
-.bezel { border-radius: .9cqw; }
-.hb { font-size: 3.5cqw; border-radius: 2.6cqw; box-shadow: 0 .8cqw 0 #2a1850, inset 0 .25cqw 0 #ffffff55; }
-.hb:active { transform: translateY(.5cqw); }
-.hb.lit { box-shadow: 0 .8cqw 0 #2a1850, 0 0 3.6cqw #ff7dcd, inset 0 .25cqw 0 #ffffffaa; }
-.hb[aria-label="REC"].lit, .hb[aria-label="PLAY"].lit { box-shadow: 0 .8cqw 0 #8c3c7c, 0 0 3.6cqw #ff7dcd, inset 0 .25cqw 0 #ffffffaa; }
-.pill { border-radius: 3.2cqw; box-shadow: 0 .8cqw 0 #2a1850, inset 0 .25cqw 0 #ffffff30; }
-.pill .slot { border-radius: 1.4cqw; }
-
-/* ---- dark design: everything black like the screen; keys, buttons and knobs are black with a thin outline; thin white text ---- */
-.device { background: #090b20; box-shadow: none; border-radius: 0; }
-.rec, .rec.kp { background: transparent; box-shadow: none; }
-.bezel { background: transparent; box-shadow: none; }
-.lcd { border-radius: 0; }
-.knob .kl, .hb, .hb span, .hb .g, .hb .rd, .hb[aria-label="REC"] .rd { font-family: -apple-system, "Helvetica Neue", "Barlow Condensed", Arial, sans-serif; font-weight: 300; letter-spacing: .1em; color: #fff; }
-.knob svg { filter: none; }
-.knob svg circle.body { fill: #090b20; stroke: rgba(190, 198, 255, .5); stroke-width: 1.4; }
-.knob svg circle:not(.body) { display: none; }
-.knob:focus-visible svg circle.body { stroke: #fff; }
-.hb { background: #090b20; border: 1px solid rgba(190, 198, 255, .5); box-shadow: none; }
-.hb:active { transform: none; background: #151845; }
-.hb.lit, .hb[aria-label="REC"].lit, .hb[aria-label="PLAY"].lit { background: #4a1840; border-color: #ff7dcd; box-shadow: none; }
-.pill { background: #090b20; border: 1px solid rgba(190, 198, 255, .5); box-shadow: none; }
-.pill.lit { background: #1c1860; border-color: #a98aff; box-shadow: none; }
-.go, .go:hover { background: #090b20; color: #fff; border: 1px solid rgba(190, 198, 255, .5); font-family: -apple-system, "Helvetica Neue", "Barlow Condensed", Arial, sans-serif; font-weight: 300; letter-spacing: .1em; font-size: 17px; }
-.go.on { background: #090b20; border-color: #ff7dcd; color: #fff; }
-.hint { color: #fff; font-weight: 300; }
-.hint b { color: #fff; font-weight: 300; }
-/* ---- no button, outlines that fade out, no KNOB names ---- */
-.row2 { display: none; }
-.stage { position: relative; padding-top: 10px; }
-.device { width: min(100vw, calc((100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px) * 1000 / 1500)); }
-.tap { position: absolute; left: 0; right: 0; top: 33%; text-align: center; color: #fff; font: 300 15px -apple-system, "Helvetica Neue", Arial, sans-serif; letter-spacing: .12em; pointer-events: none; }
-.hb, .pill { border: 0; }
-.hb::before, .pill::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
-  background: linear-gradient(145deg, rgba(190, 198, 255, .8), rgba(190, 198, 255, 0) 62%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-.hb.lit, .hb[aria-label="REC"].lit, .hb[aria-label="PLAY"].lit, .pill.lit { border: 0; }
-.hb.lit::before, .hb[aria-label="REC"].lit::before, .hb[aria-label="PLAY"].lit::before { background: linear-gradient(145deg, #ff7dcd, rgba(255, 125, 205, .1) 75%); }
-.pill.lit::before { background: linear-gradient(145deg, #a98aff, rgba(169, 138, 255, .1) 75%); }
-.knob svg circle.body { stroke: url(#kgrad); stroke-width: 1.6; }
-.lcd .bat, .lcd .bp { display: none; }
-.knob .kl, .hb, .hb span, .hb .g, .hb .rd, .hb[aria-label="REC"] .rd { font-weight: 200; color: rgba(255, 255, 255, .72); letter-spacing: .14em; }
-.knob .kl { font-size: 2.6cqw; }
-.hb { font-size: 2.8cqw; }
-.tap { font-weight: 200; color: rgba(255, 255, 255, .72); font-size: 13px; }
-.pill::before { background: linear-gradient(145deg, rgba(190, 198, 255, .38), rgba(190, 198, 255, 0) 52%); }
-.pill .slot, .pill.b .slot, .pill.b.last .slot { width: 4.5%; border-radius: 1cqw; box-shadow: none;
-  background: linear-gradient(to bottom, rgba(238, 232, 250, .95), rgba(238, 232, 250, 0)); }
-.pill.lit .slot { background: linear-gradient(to bottom, #fff, rgba(200, 220, 255, 0)); box-shadow: none; }
-.pill.lit::before { background: linear-gradient(145deg, rgba(169, 138, 255, .75), rgba(169, 138, 255, 0) 60%); }
-/* pressed = still discreet: no fill, only the outline and the line wake up */
-.pill.lit, .pill.b.lit { background: #090b20; }
-.pill.lit::before { background: linear-gradient(145deg, rgba(169, 138, 255, .75), rgba(169, 138, 255, 0) 56%); }
-.hb:active, .hb.lit, .hb[aria-label="REC"].lit, .hb[aria-label="PLAY"].lit { background: #090b20; }
-.hb.lit, .hb.lit span, .hb[aria-label="REC"].lit .rd, .hb[aria-label="PLAY"].lit .g { color: #ff9ad8; }
-.knob, .knob:focus, .knob:focus-visible { outline: none; }
-.knob:focus-visible svg circle.body, .knob:focus svg circle.body { stroke: url(#kgrad); }
-.pill.lit, .pill.b.lit { background: linear-gradient(to bottom, rgba(169, 138, 255, .42), rgba(169, 138, 255, 0) 60%), #090b20; }
-.knob svg .ptr { stroke-width: 2.4; }
-.knob .kl, .hb, .hb span, .hb .g, .hb .rd, .hb[aria-label="REC"] .rd, .tap { color: #fff; }
-.hb.lit, .hb.lit span, .hb[aria-label="REC"].lit .rd, .hb[aria-label="PLAY"].lit .g { color: #ff9ad8; }
-.knob .kl, .hb, .hb span, .hb .g, .hb .rd, .hb[aria-label="REC"] .rd, .tap { color: #b098ff; }
-.hb.lit, .hb.lit span, .hb[aria-label="REC"].lit .rd, .hb[aria-label="PLAY"].lit .g { color: #ff9ad8; }
-/* ---- the keys are circles, all the same size: a row on top, a row below ---- */
-.pill, .pill.b, .pill.w { border-radius: 50%; }
-.pill .slot, .pill.b .slot, .pill.b.last .slot { display: none; }
-.pill.lit, .pill.b.lit { background: linear-gradient(to bottom, rgba(169, 138, 255, .45), rgba(169, 138, 255, 0) 62%), #090b20; }
-.knob svg { width: 9.5cqw; height: 9.5cqw; }
-.knob .kl { height: 4.4cqw; }
-.knob svg { width: 8.5cqw; height: 8.5cqw; }
-.hb { font-size: 2.3cqw; border-radius: 2.4cqw; letter-spacing: .1em; }
-.tap { display: none; }
-.lcd { padding: 4% 0 3%; }
-.lcd .st { left: 0; }
-.knob .kl, .hb, .hb span { text-transform: lowercase; }
-.lcd .r b, .lcd .r, .lcd .st { text-transform: lowercase; }
-.knob svg .ptr { stroke: #b098ff; }
-.hb { font-size: 2cqw; letter-spacing: .06em; border-radius: 2cqw; }
-.pill .pk { display: none; }
-.pill .nm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 2.4cqw; font-weight: 200; letter-spacing: .06em; color: #b098ff; pointer-events: none; text-transform: lowercase; }
-.hb { font-size: 2.6cqw; }
-.pill .nm { font-size: 3.4cqw; }
-.pill { transition: left .28s ease, top .28s ease, width .28s ease, height .28s ease; }
-.lcd { cursor: pointer; }
-.pill::before { background: linear-gradient(145deg, color-mix(in srgb, var(--vc, #b098ff) 60%, transparent), transparent 55%); }
-.pill.lit::before { background: linear-gradient(145deg, var(--vc, #b098ff), transparent 62%); }
-.pill.lit, .pill.b.lit { background: linear-gradient(to bottom, color-mix(in srgb, var(--vc, #b098ff) 42%, transparent), transparent 62%), #090b20; }
-.hb::before { background: linear-gradient(145deg, color-mix(in srgb, var(--vc, #b098ff) 60%, transparent), transparent 62%); }
-html, body { position: fixed; inset: 0; width: 100%; overflow: hidden; }
-.device { overflow: hidden; }
+html, body { margin:0; position:fixed; inset:0; overflow:hidden; overscroll-behavior:none; background:#b770c2; }
+body { touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; font-family:Nunito,-apple-system,Arial,sans-serif; }
+#device { --u: min(14.6vw, 7.2vh, 62px); height:100%; max-width:430px; margin:0 auto; display:flex; flex-direction:column; gap:10px;
+  padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)); background:linear-gradient(#c286cb,#b770c2 40%); }
+.top { display:flex; justify-content:space-between; align-items:center; height:28px; flex:none; color:#fbf7ff; font-weight:800; letter-spacing:.16em; font-size:15px; padding:0 6px; }
+#power { width:58px; height:28px; border:0; padding:3px; border-radius:8px; background:#4a3480; box-shadow:inset 0 2px 5px #0008; }
+#power i { display:block; width:26px; height:22px; border-radius:5px; background:linear-gradient(90deg,#222 0 30%,#444 30% 36%,#222 36% 64%,#444 64% 70%,#222 70%); transition:transform .15s; }
+#power.on i { transform:translateX(26px); }
+#scr { flex:1; min-height:0; container-type:size; display:flex; align-items:center; justify-content:center; }
+#bez { width:min(100cqw,100cqh); aspect-ratio:1; background:#070709; border-radius:18px; padding:10px; box-shadow:inset 0 0 0 2px #2a2a30, 0 3px 0 #ffffff40; }
+.lcd { position:relative; width:100%; height:100%; background:#090b20; border-radius:8px; container-type:inline-size; display:flex; flex-direction:column; padding:5% 6% 3%; color:#b098ff; overflow:hidden; font-family:"IBM Plex Sans",system-ui,sans-serif; touch-action:none; }
+.lcd .t { display:block; margin:0 auto 4%; image-rendering:pixelated; }
+.lcd .r { display:flex; align-items:center; gap:4cqw; height:11.4%; font-size:5.6cqw; text-transform:lowercase; }
+.lcd .r b { font-weight:400; width:4.6em; flex:none; }
+.lcd .bar { flex:1; height:7px; background:#1e1d44; }
+.lcd .bar i { display:block; height:100%; width:0; background:#70aaff; }
+.lcd[data-tgt="0"] .bar i { background:#ff7dcd; }
+.lcd .st { position:absolute; left:6%; top:3%; font-size:5cqw; }
+.lcd .bat,.lcd .bp { display:none; }
+.lcd .lv { width:100%; height:20cqw; margin-top:2cqw; }
+.splash { position:absolute; inset:0; background:#090b20; z-index:5; transition:opacity .5s; }
+.splash.off { opacity:0; pointer-events:none; }
+.panel { flex:none; background:#4a3480; border-radius:16px; box-shadow:inset 0 2px 5px #0007, 0 1px 0 #ffffff40; padding:8px 6px; display:flex; justify-content:space-around; align-items:center; }
+.hb { border:0; width:calc(var(--u)*2.2); height:calc(var(--u)*.78); border-radius:12px; color:#fbf7ff; font:800 14px Nunito,Arial,sans-serif; letter-spacing:.14em; background:linear-gradient(#624996,#4f3585); box-shadow:0 3px 0 #2a1850, inset 0 1px 0 #ffffff55; }
+.hb:active { transform:translateY(2px); box-shadow:0 1px 0 #2a1850; }
+.hb[aria-label="REC"] { color:#ff9ad8; }
+.hb.lit { background:linear-gradient(#ffb2e2,#ff7dcd); color:#fff; box-shadow:0 3px 0 #8c3c7c, 0 0 14px #ff7dcd; }
+.knob { display:flex; flex-direction:column; align-items:center; gap:4px; outline:none; touch-action:none; color:#fbf7ff; font-size:10px; font-weight:800; letter-spacing:.08em; }
+.knob svg { width:var(--u); height:var(--u); filter:drop-shadow(0 4px 3px #0008); pointer-events:none; }
+.keys { flex-direction:column; gap:9px; }
+.row { display:flex; justify-content:space-around; width:100%; }
+.pill { position:relative; width:calc(var(--u)*.92); height:var(--u); border-radius:14px; background:linear-gradient(#7653b0,#5f3c9c); box-shadow:0 3px 0 #2a1850, inset 0 1px 0 #ffffff40; touch-action:none; }
+.pill .slot { position:absolute; left:50%; top:18%; width:5px; height:60%; margin-left:-2.5px; border-radius:3px; background:#f4f0fb; }
+.pill.lit { background:linear-gradient(#9a78d0,#7a58b8); transform:translateY(2px); box-shadow:0 1px 0 #2a1850; }
+.pill.lit .slot { box-shadow:0 0 10px 2px #bcd8ff; }
 </style>
 
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="kgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b098ff" stop-opacity=".8"/><stop offset=".62" stop-color="#b098ff" stop-opacity="0"/></linearGradient></defs></svg>
-<main>
-  <div class="row2">
-    <button class="go" id="start">Fm-1 OFF</button>
-    <span class="hint" id="hint">Touche <b>Fm-1 OFF</b><br>pour allumer</span>
-  </div>
-
-  <div class="stage"><div class="device" id="device" aria-label="Façade du Fm-1"></div><div class="tap" id="tap">touche pour allumer</div></div>
-
-  <div class="legend">
-    <span><b>MASTER</b> : Volume général.</span>
-    <span><b>SELECT</b> : BPM.</span>
-    <span><b>PRESETS</b> : <i class="vc" style="color:#ff7dcd">ARP</i> <i class="vc" style="color:#fff">/</i> <i class="vc" style="color:#70aaff">WAV</i>.</span>
-    <span><b>ALGORITHM</b> : Volume de chaque voix.</span>
-    <span><b>KNOB 1 à 4</b> : Jeu sur les voix.</span>
-    <span><b>REC</b> : Record la voix.</span>
-    <span><b>HOME</b> : Supprime tout le track.</span>
-  </div>
+<main id="device">
+  <div class="top"><span>ARP WAV</span><button id="power" aria-label="Allumer ou éteindre"><i></i></button></div>
+  <div id="scr"><div id="bez"></div></div>
+  <div class="panel" id="btns"></div>
+  <div class="panel" id="knobs"></div>
+  <div class="panel keys" id="keys"><div class="row"></div><div class="row"></div></div>
 </main>
 
 <script>
 (function () {
   "use strict";
+  function makeEngine(rate) {
   var KEY0 = 53, MAXSTEPS = 256;        /* key 0 is an F: key 7 is the C (do), and it sits under the W key of the computer keyboard */
-  var S = { master: 40, bpm: 90, part: 1 };   /* starts on preset 1: the ARP */
-  var FS = 44100, ctx = null, node = null;
+  var S = { master: 40, bpm: 90, part: 1, radio: 0 };   /* starts on preset 1: the ARP */
+  var FS = rate, ctx = 1;
 
   /* ---------- two presets: BASS (played by hand) and ARP (a chord you play loops by itself) ---------- */
   var PN = ["BASS", "ARP"], PNAMES = [["ENV", "RESO", "CUTOFF", "FM"], ["DELAY", "RANGE", "CUTOFF", "RUSH"]];
@@ -579,31 +377,85 @@ html, body { position: fixed; inset: 0; width: 100%; overflow: hidden; }
       L[i] = softc(base * limB + padL * limP) * 0.85; R[i] = softc(base * limB + padR * limP) * 0.85;
     }
   }
+
+  /* RADIO: one knob tunes across five calculated stations, with static and whistle between them */
+  var rT = 0, rLP = 0, rPh = 0, rW = 0, rSm = 0;
+  function radio(L, R, n) {
+    var ST = [15, 33, 52, 70, 88], F = [700, 1000, 1850, 520, 1300];
+    for (var i = 0; i < n; i++) {
+      rT++; rSm += (S.radio - rSm) * 0.0008; if (rSm < 0.3) continue;
+      var t = rT / FS, best = 0, g = 0, d = 99, k;
+      for (k = 0; k < 5; k++) { var dd = Math.abs(rSm - ST[k]); if (dd < d) { d = dd; best = k; } }
+      g = Math.max(0, 1 - d / 7);
+      var e = 0, f = F[best];
+      if (best === 0) e = "1110101000111011101000101010000".charAt(Math.floor(t / 0.09) % 31) === "1" ? 1 : 0;
+      else if (best === 1) e = Math.exp(-(t % 1.8) * 5);
+      else if (best === 2) { e = (t % 1.2) < 0.5 && (t % 0.16) < 0.07 ? 1 : 0; }
+      else if (best === 3) { var s = Math.floor(t / 0.35); e = s % 6 < 5 ? 1 : 0; f = 400 + ((s * 7) % 5) * 110; }
+      else f = 900 + 600 * ((Math.floor(t * 14) * 37) % 11) / 11, e = (t % 2) < 1.4 ? 0.6 : 0;
+      rPh += f / FS; rW += (180 + d * 260) / FS;
+      var no = Math.random() * 2 - 1; rLP += (no - rLP) * 0.35;
+      var x = Math.sin(6.2832 * rPh) * e * g * 0.28 + rLP * (0.16 * (1 - 0.85 * g)) + (Math.random() < 0.0004 ? no * 0.4 : 0)
+        + Math.sin(6.2832 * rW) * 0.035 * Math.max(0, 1 - Math.abs(d - 5) / 4);
+      x *= Math.min(1, rSm / 6) * S.master / 60;
+      L[i] = Math.max(-1, Math.min(1, L[i] + x)); R[i] = Math.max(-1, Math.min(1, R[i] + x));
+    }
+  }
+  awTables(); applyTempo();
+  return {
+    run: function (L, R, n) { render(L, R, n); radio(L, R, n); },
+    msg: function (m) {
+      if (m.t === "k") { pendVel = m.vel; hold(m.k, m.d); }
+      else if (m.t === "press") press(m.n);
+      else if (m.t === "rel") release();
+      else if (m.t === "s") { S[m.k] = m.v; if (m.k === "bpm") applyTempo(); }
+      else if (m.t === "pv") PV[m.p][m.i] = m.v;
+      else if (m.t === "mix") MIXV[m.p] = m.v;
+    },
+    snap: function () { return { S: S, PV: PV, MIXV: MIXV, T: T, FS: FS, ARPS: ARPS, recState: recState, recArm: recArm, bassEv: bassEv, kLit: kLit, awLit: awLit, doneUntil: doneUntil, bassLen: bassLen, pr: recProgress() }; }
+  };
+  }
+
+  /* mirror of the engine for the screen */
+  var KEY0 = 53, S = { master: 40, bpm: 90, part: 1, radio: 0 }, PV = [[48,42,54,0],[50,34,42,0]], MIXV = [127,127], ORDER = [1,0];
+  var PNAMES = [["ENV","RESO","CUTOFF","FM"],["DELAY","RANGE","CUTOFF","RUSH"]];
+  var T = 0, FS = 44100, ARPS = [{mask:0},{mask:0}], recState = 0, recArm = false, bassEv = [], kLit = [], awLit = [], doneUntil = 0, bassLen = 64, PR = -1;
+  var ctx = null, node = null, local = null, queue = [], held = [];
+  for (var q = 0; q < 27; q++) held.push(0);
+  function recProgress() { return PR; }
+  function arpOf(p) { return p === 1 ? ARPS[0] : null; }
+  function bGrp(u) { return ((u - (bassEv.length ? bassEv[0].u : 0) + bassLen) % bassLen) >> 2; }
+  function take(s) { S = s.S; PV = s.PV; MIXV = s.MIXV; T = s.T; FS = s.FS; ARPS = s.ARPS; recState = s.recState; recArm = s.recArm; bassEv = s.bassEv; kLit = s.kLit; awLit = s.awLit; doneUntil = s.doneUntil; bassLen = s.bassLen; PR = s.pr; }
+  function send(m) { if (node && !local) node.port.postMessage(m); else if (local) local.msg(m); else queue.push(m); }
+  function setS(k, v) { S[k] = v; send({ t: "s", k: k, v: v }); }
+  var pendVel = 0.85;
+  function hold(k, d) { var p = held[k]; held[k] = Math.max(0, p + d); if ((p === 0) !== (held[k] === 0)) send({ t: "k", k: k, d: d, vel: pendVel }); }
+  function release() { for (var i = 0; i < 27; i++) held[i] = 0; send({ t: "rel" }); }
+  function press(n) { send({ t: "press", n: n }); }
+  function applyTempo() {}
+
   function startAudio() {
     var AC = window.AudioContext || window.webkitAudioContext;
-    try { ctx = new AC({ sampleRate: 44100, latencyHint: "playback" }); } catch (e) { try { ctx = new AC({ sampleRate: 44100 }); } catch (e2) { ctx = new AC(); } }
-    FS = ctx.sampleRate; applyTempo(); awTables();
-    node = ctx.createScriptProcessor(2048, 0, 2);
-    node.onaudioprocess = function (ev) { render(ev.outputBuffer.getChannelData(0), ev.outputBuffer.getChannelData(1), ev.outputBuffer.length); };
-    node.connect(ctx.destination);
-    if (ctx.resume) ctx.resume();
+    ctx = new AC({ latencyHint: "interactive" }); ctx.resume();
+    function fallback() {
+      local = makeEngine(ctx.sampleRate); node = ctx.createScriptProcessor(4096, 0, 2);
+      node.onaudioprocess = function (e) { local.run(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1), e.outputBuffer.length); take(local.snap()); };
+      node.connect(ctx.destination); queue.splice(0).forEach(send);
+    }
+    if (!ctx.audioWorklet) return fallback();
+    var src = makeEngine.toString() + '\nregisterProcessor("arpwav", class extends AudioWorkletProcessor { constructor() { super(); this.e = makeEngine(sampleRate); this.c = 0; this.port.onmessage = (m) => this.e.msg(m.data); } process(i, o) { this.e.run(o[0][0], o[0][1], o[0][0].length); if (++this.c % 12 === 0) this.port.postMessage(this.e.snap()); return true; } });';
+    ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([src], { type: "application/javascript" }))).then(function () {
+      node = new AudioWorkletNode(ctx, "arpwav", { numberOfInputs: 0, outputChannelCount: [2] });
+      node.port.onmessage = function (e) { take(e.data); };
+      node.connect(ctx.destination); queue.splice(0).forEach(send);
+    }).catch(fallback);
   }
 
   /* ---------- UI: the Fm-1 front panel (units: a 1000 x 613 picture) ---------- */
   var $ = function (id) { return document.getElementById(id); };
   var dev = $("device");
   function mk(tag, cls, html) { var e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; }
-  function put(el, cx, cy, w, h) {
-    el.style.left = ((cx - w / 2) / 10) + "%"; el.style.top = ((cy - h / 2) / 15) + "%";
-    if (w) el.style.width = (w / 10) + "%"; if (h) el.style.height = (h / 15) + "%";
-    dev.appendChild(el); return el;
-  }
-  put(mk("div", "rec"), 500, 115, 960, 205);          /* MASTER SELECT PRESETS ALGORITHM */
-  put(mk("div", "rec"), 500, 1050, 960, 205);         /* KNOB 1 to 4 */
-  put(mk("div", "rec"), 500, 1235, 960, 150);         /* the buttons */
-  put(mk("div", "rec kp"), 500, 1550, 980, 400);      /* the keys */
-
-  var bez = put(mk("div", "bezel"), 501.7, 565, 1027.5, 1036.3); bez.style.pointerEvents = "none";
+  var bez = $("bez");
   bez.innerHTML = '<div class="lcd" id="lcd" data-tgt="5"><img class="t" id="lcdt" alt="" src="">' +
     [0, 1, 2, 3].map(function (i) { return '<div class="r"><b id="l' + i + '"></b><div class="bar"><i id="b' + i + '"></i></div></div>'; }).join("") +
     '<div class="r"><b>VOLUME</b><div class="bar"><i id="b4"></i></div></div><canvas class="lv" id="lv" width="960" height="256"></canvas><div class="st" id="lcdst"></div><div class="bat"><i style="left:8%"></i><i style="left:30%"></i></div><div class="bp">100%</div>' +
@@ -621,19 +473,11 @@ html, body { position: fixed; inset: 0; width: 100%; overflow: hidden; }
     p.innerHTML = '<span class="slot"></span><span class="pk"></span>';
     els[k] = p; keyLabel[k] = p.querySelector(".pk"); keyLabel[k].textContent = US[CODES[k]];
   }
-  var LAYOUT = { def: { rows: [[7, 9, 11, 12, 14, 16], [18, 19, 21, 23, 24, 26]], d: 104, y: [1250, 1390] } };
-  function layoutKeys() {
-    var L = LAYOUT.def, vis = {}, kk;
-    L.rows.forEach(function (r, row) {
-      r.forEach(function (k, i) { vis[k] = 1; put(els[k], 128 + L.d / 2 + i * (744 - L.d) / (r.length - 1), L.y[row], L.d, L.d); els[k].style.display = ""; });
-    });
-    for (kk = 0; kk < 27; kk++) if (!vis[kk]) els[kk].style.display = "none";
-  }
-  layoutKeys();
+  [[7, 9, 11, 12, 14, 16], [18, 19, 21, 23, 24, 26]].forEach(function (r, n) { r.forEach(function (k) { $("keys").children[n].appendChild(els[k]); }); });
   var keysFor = S.part;
   function tint() { document.documentElement.style.setProperty("--vc", ["#70aaff", "#ff7dcd"][S.part]); }
   tint();
-  setInterval(function () { if (S.part !== keysFor) { keysFor = S.part; layoutKeys(); tint(); } }, 80);
+  setInterval(function () { if (S.part !== keysFor) { keysFor = S.part; tint(); } }, 80);
   try {
     if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then(function (m) {
       CODES.forEach(function (c, i) { var v = m.get(c); if (v) keyLabel[i].textContent = v.toUpperCase(); });
@@ -672,46 +516,28 @@ html, body { position: fixed; inset: 0; width: 100%; overflow: hidden; }
 
   var knobs = [];
   function knobSvg() {
-    return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="body" cx="32" cy="32" r="29" fill="#1c1b1a"/>' +
-      '<circle cx="32" cy="32" r="25" fill="none" stroke="#34312f" stroke-width="2"/>' +
-      '<line class="ptr" x1="32" y1="32" x2="32" y2="8" stroke="#f4f1f7" stroke-width="5" stroke-linecap="round"/></svg>';
+    var t = ""; for (var a = 0; a < 360; a += 15) t += '<line x1="32" y1="2" x2="32" y2="7" stroke="#4a4650" stroke-width="3" transform="rotate(' + a + ' 32 32)"/>';
+    return '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#17151a"/>' + t + '<circle cx="32" cy="32" r="23" fill="#2b2830" stroke="#55505e"/><line class="ptr" x1="32" y1="24" x2="32" y2="11" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></svg>';
   }
-  function makeKnob(cx, cy, label, min, max, get, set, px) {
-    px = px * 1.8;                               /* on a phone the finger moves a long way: a finer, gentler turn */
-    var el = mk("div", "knob"); el.tabIndex = 0; el.setAttribute("role", "slider"); el.setAttribute("aria-label", label);
-    el.setAttribute("aria-valuemin", min); el.setAttribute("aria-valuemax", max);
-    el.innerHTML = '<span class="kl">' + label.slice(0, 3) + "</span>" + knobSvg() + '<span class="v"></span>';
-    el.style.left = ((cx - 80) / 10) + "%"; el.style.top = ((cy - 75) / 15) + "%"; el.style.width = "16%"; dev.appendChild(el);
-    var span = max - min, st = Math.max(1, span / 25), y0 = 0, v0 = 0, id = null, lastT = 0;
-    function stp() { return st; }
-    function setv(v) { set(Math.max(min, Math.min(max, Math.round(v)))); }
-    el.addEventListener("pointerdown", function (e) { e.preventDefault(); id = e.pointerId; y0 = e.clientY; v0 = get(); el.setPointerCapture(id); el.focus(); });
-    el.addEventListener("pointermove", function (e) { if (e.pointerId === id) setv(v0 + (y0 - e.clientY) * span / px); });
-    var end = function (e) { if (e.pointerId === id) id = null; };
-    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
-    el.addEventListener("wheel", function (e) { e.preventDefault(); setv(get() + (e.deltaY < 0 ? 1 : -1) * stp()); }, { passive: false });
-    el.addEventListener("keydown", function (e) {
-      var d = { ArrowUp: 1, ArrowDown: -1 }[e.code]; if (!d) return; e.preventDefault(); e.stopPropagation(); setv(get() + d * stp());
-    });
-    el.update = function () {
-      var v = get(); el.querySelector(".ptr").setAttribute("transform", "rotate(" + (-135 + (v - min) / span * 270) + " 32 32)"); el.setAttribute("aria-valuenow", v);
-    };
-    knobs.push(el); return el;
+  function makeKnob(label, min, max, get, set, px) {
+    var el = mk("div", "knob", knobSvg() + "<span>" + label + "</span>"); el.setAttribute("role", "slider"); el.setAttribute("aria-label", label); $("knobs").appendChild(el);
+    var span = max - min, y0 = 0, v0 = 0, id = null;
+    el.addEventListener("pointerdown", function (e) { e.preventDefault(); id = e.pointerId; y0 = e.clientY; v0 = get(); el.setPointerCapture(id); });
+    el.addEventListener("pointermove", function (e) { if (e.pointerId !== id) return; var v = Math.max(min, Math.min(max, Math.round(v0 + (y0 - e.clientY) * span / px))); if (v !== get()) set(v); });
+    el.addEventListener("pointerup", function () { id = null; }); el.addEventListener("pointercancel", function () { id = null; });
+    el.update = function () { el.querySelector(".ptr").setAttribute("transform", "rotate(" + (-135 + (get() - min) / span * 270) + " 32 32)"); };
+    knobs.push(el);
   }
-  function staticKnob(cx, cy, label) {          /* on the Fm-1 but not used in this firmware: nothing happens when you click */
-    var el = mk("div", "knob"); el.setAttribute("aria-label", label); el.style.cursor = "default"; el.style.pointerEvents = "none";
-    el.innerHTML = '<span class="kl">' + label + "</span>" + knobSvg() + '<span class="v"></span>';
-    el.style.left = ((cx - 80) / 10) + "%"; el.style.top = ((cy - 75) / 15) + "%"; el.style.width = "16%"; dev.appendChild(el);
-    el.querySelector(".ptr").setAttribute("transform", "rotate(-135 32 32)");
-  }
-  makeKnob(609.8, 1059, "ALGORITHM", 0, 127, function () { return MIXV[S.part]; }, function (v) { MIXV[S.part] = v; }, 110);   /* the level of the chosen voice */
-  makeKnob(390.2, 1059, "PRESETS", 0, 1, function () { return ORDER.indexOf(S.part); }, function (v) { if (ORDER[v] !== S.part) { release(); S.part = ORDER[v]; } }, 45);   /* ARP, WAV */
+  makeKnob("MASTER", 0, 100, function () { return S.master; }, function (v) { setS("master", v); }, 220);
+  makeKnob("SELECT", 40, 200, function () { return S.bpm; }, function (v) { setS("bpm", v); }, 220);
+  makeKnob("PRESETS", 0, 1, function () { return ORDER.indexOf(S.part); }, function (v) { release(); setS("part", ORDER[v]); }, 60);
+  makeKnob("RADIO", 0, 100, function () { return S.radio; }, function (v) { setS("radio", v); }, 260);
   (function () {                                  /* the screen is touch: drag a setting left or right with the finger; tap or swipe on the voice name to change voice */
     var lcd = $("lcd"), id = null, row = -1, x0 = 0, v0 = 0, bw = 100, slow = 1, mode = "";
     lcd.style.pointerEvents = "auto"; lcd.style.touchAction = "none";
     function rows() { return Array.prototype.slice.call(lcd.querySelectorAll(".r")); }
     function getv(i) { return i === 4 ? MIXV[S.part] : PV[S.part][i]; }
-    function setv(i, v) { v = Math.max(0, Math.min(127, Math.round(v))); if (i === 4) MIXV[S.part] = v; else PV[S.part][i] = v; }
+    function setv(i, v) { v = Math.max(0, Math.min(127, Math.round(v))); if (i === 4) { MIXV[S.part] = v; send({ t: "mix", p: S.part, v: v }); } else { PV[S.part][i] = v; send({ t: "pv", p: S.part, i: i, v: v }); } }
     lcd.addEventListener("pointerdown", function (e) {
       if (!window.__t0 || Date.now() - window.__t0 < 6500) return;
       var rs = rows(); if (rs.length < 5) return;
@@ -733,21 +559,12 @@ html, body { position: fixed; inset: 0; width: 100%; overflow: hidden; }
     }
     lcd.addEventListener("pointerup", end); lcd.addEventListener("pointercancel", function (e) { if (e.pointerId === id) { id = null; mode = ""; } });
   })();
-  makeKnob(170.5, 1059, "MASTER", 0, 100, function () { return S.master; }, function (v) { S.master = v; }, 130);
-  makeKnob(829.5, 1059, "SELECT", 40, 200, function () { return S.bpm; }, function (v) { S.bpm = v; applyTempo(); }, 130);
 
 
-  var HB = [["rec", "REC", 825, 268], ["home", "HOME", 887, 268]];
-  var ACTIVE = { home: 1, rec: 1 }, btnEls = {};
-  function addBtn(id, label, cx, cy, w, h) {
-    var b = mk("button", "hb"); b.type = "button"; b.setAttribute("aria-label", id.toUpperCase());
-    if (id === "rec") b.innerHTML = '<span class="rd">REC</span>';
-    else b.textContent = label;
-    if (ACTIVE[id]) b.addEventListener("click", function () { press(id); }); else b.title = window.__lang === "en" ? "Not used in this firmware" : "Pas utilisé dans ce firmware";
-    put(b, cx, cy, w, h); btnEls[id] = b;
-  }
-  [["rec", "REC", 306.5], ["home", "HOME", 693.5]].forEach(function (d) {
-    addBtn(d[0], d[1], d[2], 100, 357, 64);
+  var btnEls = {};
+  ["rec", "home"].forEach(function (id) {
+    var b = mk("button", "hb"); b.setAttribute("aria-label", id.toUpperCase()); b.textContent = id.toUpperCase();
+    b.addEventListener("pointerdown", function () { press(id); }); $("btns").appendChild(b); btnEls[id] = b;
   });
 
   var NN = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -851,7 +668,7 @@ html, body { position: fixed; inset: 0; width: 100%; overflow: hidden; }
       }, 40);
     }
     dmDraw(dmc, 0, null);     /* off: everything black until the Fm-1 is switched on */
-    window.__splash = run;
+    window.__splash = run; window.__stop = function () { clearInterval(iv); $("splash").classList.remove("off"); dmDraw(dmc, 0, null); dmc.fillStyle = "#090b20"; dmc.fillRect(0, 0, 240, 240); };
   })();
 
   function silentLoop() {                        /* a silent sound that plays all the time: iOS then treats the page as music and ignores the silent switch */
@@ -863,7 +680,7 @@ html, body { position: fixed; inset: 0; width: 100%; overflow: hidden; }
       var a = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" }))); a.loop = true; a.setAttribute("playsinline", ""); window.__sil = a; a.play().catch(function () {});
     } catch (e) {}
   }
-  function revive() { try { if (ctx && ctx.state !== "running") ctx.resume(); if (window.__sil && window.__sil.paused) window.__sil.play().catch(function () {}); } catch (e) {} }
+  function revive() { try { if (window.__off) return; if (ctx && ctx.state !== "running") ctx.resume(); if (window.__sil && window.__sil.paused) window.__sil.play().catch(function () {}); } catch (e) {} }
   var wl = null;
   function keepAwake() { try { if (navigator.wakeLock && (!wl || wl.released)) navigator.wakeLock.request("screen").then(function (l) { wl = l; }).catch(function () {}); } catch (e) {} }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { revive(); keepAwake(); } });
@@ -871,47 +688,18 @@ html, body { position: fixed; inset: 0; width: 100%; overflow: hidden; }
   ["touchstart", "touchmove"].forEach(function (n) { document.addEventListener(n, function (e) { if (e.target.closest && e.target.closest(".pill")) e.preventDefault(); }, { passive: false }); });
   ["gesturestart", "gesturechange", "contextmenu", "selectstart"].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }); });
   window.addEventListener("pointerdown", revive, true);
-  function wake() {
-    var tp = $("tap"); if (tp) tp.style.display = "none";
-    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
-    silentLoop(); keepAwake();
-    try { if (!ctx) startAudio(); else if (ctx.state === "suspended") ctx.resume(); } catch (e) {}
-    if (!window.__lit) { window.__lit = 1; window.__splash(); }
-    $("start").classList.add("on"); $("hint").classList.add("off"); $("start").textContent = "Fm-1 ON";
-  }
-  $("start").addEventListener("click", wake);
-  $("start").addEventListener("touchend", function (e) { e.preventDefault(); wake(); });
-  var woke = false;
-  function first() { if (woke) return; woke = true; window.__t0 = Date.now(); wake(); }       /* no button: the first touch anywhere switches the Fm-1 on */
-  document.addEventListener("touchend", first, true); document.addEventListener("click", first, true);
-  document.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse") first(); }, true);
-})();
-
-/* language: FR by default; the page tells us with postMessage({lang}) or ?lang=en */
-(function () {
-  var EN = {
-    hint: "Turn the Fm-1 on.<br>Click the <b>Fm-1 OFF</b> button",
-    legend: [
-      "<b>MASTER</b>: Overall volume.",
-      "<b>SELECT</b>: BPM.",
-      '<b>PRESETS</b>: <i class="vc" style="color:#ff7dcd">ARP</i> <i class="vc" style="color:#fff">/</i> <i class="vc" style="color:#70aaff">WAV</i>.',
-      "<b>ALGORITHM</b>: Volume of each voice.",
-      "<b>KNOB 1 to 4</b>: Play with the voices.",
-      '<b>REC</b>: Records the voice.',
-      "<b>HOME</b>: Deletes the whole track."
-    ], aria: "Fm-1 front panel", unused: "Not used in this firmware"
-  };
-  var FR = null;
-  function setLang(l) {
-    var hint = document.getElementById("hint"), sp = document.querySelectorAll(".legend span"), dev = document.getElementById("device");
-    if (!FR) FR = { hint: hint.innerHTML, legend: [].map.call(sp, function (s) { return s.innerHTML; }), aria: dev.getAttribute("aria-label") };
-    var T = l === "en" ? EN : FR;
-    hint.innerHTML = T.hint; [].forEach.call(sp, function (s, i) { s.innerHTML = T.legend[i]; }); dev.setAttribute("aria-label", T.aria);
-    document.documentElement.lang = l === "en" ? "en" : "fr";
-    window.__lang = l;
-  }
-  window.addEventListener("message", function (e) { if (e.data && e.data.lang) setLang(e.data.lang === "en" ? "en" : "fr"); });
-  if (/[?&]lang=en/.test(location.search)) setLang("en");
+  var on = false;
+  $("power").addEventListener("click", function () {
+    on = !on; window.__off = !on; this.classList.toggle("on", on);
+    if (on) {
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+      silentLoop(); keepAwake(); if (!ctx) startAudio(); else ctx.resume();
+      window.__t0 = Date.now(); window.__splash();
+    } else {
+      release(); press("home"); setS("radio", 0); window.__t0 = 0; window.__stop();
+      setTimeout(function () { if (!on) { ctx.suspend(); if (window.__sil) window.__sil.pause(); } }, 150);
+    }
+  });
 })();
 </script>
 
