@@ -145,8 +145,8 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
 .go { width: auto; padding: 9px 18px; font-size: 19px; }
 .hint { font-size: 13px; line-height: 1.25; text-align: right; }
 .stage { overflow: visible; padding: 0; width: 100%; flex: 1; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
-.device { aspect-ratio: 1000 / 1350; max-width: none; margin: 0;
-  width: min(100vw, calc((100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px) * 1000 / 1350));
+.device { aspect-ratio: 1000 / 1500; max-width: none; margin: 0;
+  width: min(100vw, calc((100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px) * 1000 / 1500));
   border-radius: 5cqw; touch-action: none; }
 .legend { display: none; }
 .rec { border-radius: 4cqw; }
@@ -182,7 +182,7 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
 /* ---- no button, outlines that fade out, no KNOB names ---- */
 .row2 { display: none; }
 .stage { position: relative; padding-top: 10px; }
-.device { width: min(100vw, calc((100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px) * 1000 / 1350)); }
+.device { width: min(100vw, calc((100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px) * 1000 / 1500)); }
 .tap { position: absolute; left: 0; right: 0; top: 33%; text-align: center; color: #fff; font: 300 15px -apple-system, "Helvetica Neue", Arial, sans-serif; letter-spacing: .12em; pointer-events: none; }
 .hb, .pill { border: 0; }
 .hb::before, .pill::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
@@ -240,6 +240,8 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
 .pill.lit::before { background: linear-gradient(145deg, var(--vc, #b098ff), transparent 62%); }
 .pill.lit, .pill.b.lit { background: linear-gradient(to bottom, color-mix(in srgb, var(--vc, #b098ff) 42%, transparent), transparent 62%), #090b20; }
 .hb::before { background: linear-gradient(145deg, color-mix(in srgb, var(--vc, #b098ff) 60%, transparent), transparent 62%); }
+html, body { position: fixed; inset: 0; width: 100%; overflow: hidden; }
+.device { overflow: hidden; }
 </style>
 
 </head>
@@ -267,7 +269,7 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
 <script>
 (function () {
   "use strict";
-  var KEY0 = 60, MAXSTEPS = 256;        /* key 0 is a C, so do re mi fa sol la si sound exactly where they did */
+  var KEY0 = 53, MAXSTEPS = 256;        /* key 0 is an F: key 7 is the C (do), and it sits under the W key of the computer keyboard */
   var S = { master: 40, bpm: 90, part: 1 };   /* starts on preset 1: the ARP */
   var FS = 44100, ctx = null, node = null;
 
@@ -574,14 +576,14 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
       /* the bass is squeezed on its own, the ARP on its own: the bass can no longer push the ARP down */
       var pkB = base < 0 ? -base : base, tB = mT * 0.65, tP = mT * 0.8, tgB = pkB > tB ? (tB + (pkB - tB) / 5) / pkB : 1, pkP = Math.max(padL < 0 ? -padL : padL, padR < 0 ? -padR : padR), tgP = pkP > tP ? (tP + (pkP - tP) / 5) / pkP : 1;
       limB += (tgB - limB) * (tgB < limB ? 0.6 : limK); limP += (tgP - limP) * (tgP < limP ? 0.6 : limK);
-      L[i] = softc(base * limB + padL * limP); R[i] = softc(base * limB + padR * limP);
+      L[i] = softc(base * limB + padL * limP) * 0.85; R[i] = softc(base * limB + padR * limP) * 0.85;
     }
   }
   function startAudio() {
     var AC = window.AudioContext || window.webkitAudioContext;
-    try { ctx = new AC({ sampleRate: 44100 }); } catch (e) { ctx = new AC(); }
+    try { ctx = new AC({ sampleRate: 44100, latencyHint: "playback" }); } catch (e) { try { ctx = new AC({ sampleRate: 44100 }); } catch (e2) { ctx = new AC(); } }
     FS = ctx.sampleRate; applyTempo(); awTables();
-    node = ctx.createScriptProcessor(512, 0, 2);
+    node = ctx.createScriptProcessor(2048, 0, 2);
     node.onaudioprocess = function (ev) { render(ev.outputBuffer.getChannelData(0), ev.outputBuffer.getChannelData(1), ev.outputBuffer.length); };
     node.connect(ctx.destination);
     if (ctx.resume) ctx.resume();
@@ -592,8 +594,8 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
   var dev = $("device");
   function mk(tag, cls, html) { var e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; }
   function put(el, cx, cy, w, h) {
-    el.style.left = ((cx - w / 2) / 10) + "%"; el.style.top = ((cy - h / 2) / 13.5) + "%";
-    if (w) el.style.width = (w / 10) + "%"; if (h) el.style.height = (h / 13.5) + "%";
+    el.style.left = ((cx - w / 2) / 10) + "%"; el.style.top = ((cy - h / 2) / 15) + "%";
+    if (w) el.style.width = (w / 10) + "%"; if (h) el.style.height = (h / 15) + "%";
     dev.appendChild(el); return el;
   }
   put(mk("div", "rec"), 500, 115, 960, 205);          /* MASTER SELECT PRESETS ALGORITHM */
@@ -601,17 +603,17 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
   put(mk("div", "rec"), 500, 1235, 960, 150);         /* the buttons */
   put(mk("div", "rec kp"), 500, 1550, 980, 400);      /* the keys */
 
-  var bez = put(mk("div", "bezel"), 501.7, 469.5, 236, 238); bez.style.transform = "scale(2.9)"; bez.style.pointerEvents = "none";
+  var bez = put(mk("div", "bezel"), 501.7, 565, 1027.5, 1036.3); bez.style.pointerEvents = "none";
   bez.innerHTML = '<div class="lcd" id="lcd" data-tgt="5"><img class="t" id="lcdt" alt="" src="">' +
     [0, 1, 2, 3].map(function (i) { return '<div class="r"><b id="l' + i + '"></b><div class="bar"><i id="b' + i + '"></i></div></div>'; }).join("") +
-    '<div class="r"><b>VOLUME</b><div class="bar"><i id="b4"></i></div></div><canvas class="lv" id="lv" width="240" height="64"></canvas><div class="st" id="lcdst"></div><div class="bat"><i style="left:8%"></i><i style="left:30%"></i></div><div class="bp">100%</div>' +
-    '<div class="splash" id="splash"><canvas id="dmc" width="240" height="240" style="position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated"></canvas></div></div>';
+    '<div class="r"><b>VOLUME</b><div class="bar"><i id="b4"></i></div></div><canvas class="lv" id="lv" width="960" height="256"></canvas><div class="st" id="lcdst"></div><div class="bat"><i style="left:8%"></i><i style="left:30%"></i></div><div class="bp">100%</div>' +
+    '<div class="splash" id="splash"><canvas id="dmc" width="960" height="960" style="position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated"></canvas></div></div>';
 
   var CODES = ["KeyQ", "Digit2", "KeyW", "Digit3", "KeyE", "Digit4", "KeyR", "KeyZ", "KeyS", "KeyX", "KeyD", "KeyC", "KeyV", "KeyG", "KeyB", "KeyH", "KeyN", "KeyJ", "KeyM", "Comma", "KeyL", "Period", "Semicolon", "Slash", "KeyI", "Digit9", "KeyO"];
   var US = { KeyQ: "Q", Digit2: "2", KeyW: "W", Digit3: "3", KeyE: "E", Digit4: "4", KeyR: "R", KeyZ: "Z", KeyS: "S", KeyX: "X", KeyD: "D", KeyC: "C", KeyV: "V", KeyG: "G", KeyB: "B", KeyH: "H", KeyN: "N", KeyJ: "J", KeyM: "M", Comma: ",", KeyL: "L", Period: ".", Semicolon: ";", Slash: "/", KeyI: "I", Digit9: "9", KeyO: "O" };
   var codeToKey = {}; CODES.forEach(function (c, i) { codeToKey[c] = i; });
   var isBlack = function (k) { return [1, 3, 6, 8, 10].indexOf((KEY0 + k) % 12) >= 0; };
-  /* round keys, only the natural notes, like on the FM1. The same 12 on both voices, rising from the bottom row to the one above (the RANGE knob adds the octaves) */
+  /* round keys, only the natural notes, like on the FM1. The same 12 on both voices: do re mi fa sol la on the first row (the one on top), then si do re mi fa sol on the second (the RANGE knob adds the octaves). On the computer keyboard: W X C V B N , ; : ! */
   var els = [], keyLabel = [];
   for (var k = 0; k < 27; k++) {
     var p = mk("div", "pill");
@@ -619,11 +621,11 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
     p.innerHTML = '<span class="slot"></span><span class="pk"></span>';
     els[k] = p; keyLabel[k] = p.querySelector(".pk"); keyLabel[k].textContent = US[CODES[k]];
   }
-  var LAYOUT = { def: { rows: [[0, 2, 4, 5, 7, 9], [11, 12, 14, 16, 17, 19]], d: 76, y: [1150, 1040] } };
+  var LAYOUT = { def: { rows: [[7, 9, 11, 12, 14, 16], [18, 19, 21, 23, 24, 26]], d: 104, y: [1250, 1390] } };
   function layoutKeys() {
     var L = LAYOUT.def, vis = {}, kk;
     L.rows.forEach(function (r, row) {
-      r.forEach(function (k, i) { vis[k] = 1; put(els[k], 252.5 + L.d / 2 + i * (495 - L.d) / (r.length - 1), L.y[row], L.d, L.d); els[k].style.display = ""; });
+      r.forEach(function (k, i) { vis[k] = 1; put(els[k], 128 + L.d / 2 + i * (744 - L.d) / (r.length - 1), L.y[row], L.d, L.d); els[k].style.display = ""; });
     });
     for (kk = 0; kk < 27; kk++) if (!vis[kk]) els[kk].style.display = "none";
   }
@@ -652,7 +654,7 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
     if (ptrKey[e.pointerId] === undefined) return;
     var t = document.elementFromPoint(e.clientX, e.clientY), c = t && t.closest && t.closest("[data-k]");
     var k = c ? +c.dataset.k : -1;
-    if (k !== ptrKey[e.pointerId]) { hold(ptrKey[e.pointerId], -1); if (k >= 0) { ptrKey[e.pointerId] = k; hold(k, 1); } else delete ptrKey[e.pointerId]; }
+    if (k >= 0 && k !== ptrKey[e.pointerId]) { hold(ptrKey[e.pointerId], -1); ptrKey[e.pointerId] = k; hold(k, 1); }
   }
   dev.addEventListener("pointerdown", pdown); dev.addEventListener("pointermove", pmove);
   window.addEventListener("pointerup", pup); window.addEventListener("pointercancel", pup);
@@ -679,7 +681,7 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
     var el = mk("div", "knob"); el.tabIndex = 0; el.setAttribute("role", "slider"); el.setAttribute("aria-label", label);
     el.setAttribute("aria-valuemin", min); el.setAttribute("aria-valuemax", max);
     el.innerHTML = '<span class="kl">' + label.slice(0, 3) + "</span>" + knobSvg() + '<span class="v"></span>';
-    el.style.left = ((cx - 80) / 10) + "%"; el.style.top = ((cy - 75) / 13.5) + "%"; el.style.width = "16%"; dev.appendChild(el);
+    el.style.left = ((cx - 80) / 10) + "%"; el.style.top = ((cy - 75) / 15) + "%"; el.style.width = "16%"; dev.appendChild(el);
     var span = max - min, st = Math.max(1, span / 25), y0 = 0, v0 = 0, id = null, lastT = 0;
     function stp() { return st; }
     function setv(v) { set(Math.max(min, Math.min(max, Math.round(v)))); }
@@ -699,25 +701,24 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
   function staticKnob(cx, cy, label) {          /* on the Fm-1 but not used in this firmware: nothing happens when you click */
     var el = mk("div", "knob"); el.setAttribute("aria-label", label); el.style.cursor = "default"; el.style.pointerEvents = "none";
     el.innerHTML = '<span class="kl">' + label + "</span>" + knobSvg() + '<span class="v"></span>';
-    el.style.left = ((cx - 80) / 10) + "%"; el.style.top = ((cy - 75) / 13.5) + "%"; el.style.width = "16%"; dev.appendChild(el);
+    el.style.left = ((cx - 80) / 10) + "%"; el.style.top = ((cy - 75) / 15) + "%"; el.style.width = "16%"; dev.appendChild(el);
     el.querySelector(".ptr").setAttribute("transform", "rotate(-135 32 32)");
   }
-  makeKnob(568.3, 840, "ALGORITHM", 0, 127, function () { return MIXV[S.part]; }, function (v) { MIXV[S.part] = v; }, 110);   /* the level of the chosen voice */
-  makeKnob(431.7, 840, "PRESETS", 0, 1, function () { return ORDER.indexOf(S.part); }, function (v) { if (ORDER[v] !== S.part) { release(); S.part = ORDER[v]; } }, 45);   /* ARP, WAV */
+  makeKnob(609.8, 1059, "ALGORITHM", 0, 127, function () { return MIXV[S.part]; }, function (v) { MIXV[S.part] = v; }, 110);   /* the level of the chosen voice */
+  makeKnob(390.2, 1059, "PRESETS", 0, 1, function () { return ORDER.indexOf(S.part); }, function (v) { if (ORDER[v] !== S.part) { release(); S.part = ORDER[v]; } }, 45);   /* ARP, WAV */
   (function () {                                  /* the screen is touch: drag a setting left or right with the finger; tap or swipe on the voice name to change voice */
     var lcd = $("lcd"), id = null, row = -1, x0 = 0, v0 = 0, bw = 100, slow = 1, mode = "";
     lcd.style.pointerEvents = "auto"; lcd.style.touchAction = "none";
     function rows() { return Array.prototype.slice.call(lcd.querySelectorAll(".r")); }
     function getv(i) { return i === 4 ? MIXV[S.part] : PV[S.part][i]; }
     function setv(i, v) { v = Math.max(0, Math.min(127, Math.round(v))); if (i === 4) MIXV[S.part] = v; else PV[S.part][i] = v; }
-    function go(d) { var n = (ORDER.indexOf(S.part) + d + ORDER.length) % ORDER.length; if (ORDER[n] !== S.part) { release(); S.part = ORDER[n]; } }
     lcd.addEventListener("pointerdown", function (e) {
       if (!window.__t0 || Date.now() - window.__t0 < 6500) return;
       var rs = rows(); if (rs.length < 5) return;
       var first = rs[0].getBoundingClientRect(), best = 0, bd = 1e9, i;
-      id = e.pointerId; x0 = e.clientX; lcd.setPointerCapture(id);
-      if (e.clientY < first.top - 2) { mode = "voice"; return; }               /* above the settings: the voice name */
-      mode = "set";
+      id = e.pointerId; x0 = e.clientX;
+      if (e.clientY < first.top - 2) { id = null; return; }                    /* above the settings: nothing */
+      mode = "set"; lcd.setPointerCapture(id);
       for (i = 0; i < 5; i++) { var b = rs[i].getBoundingClientRect(), d = Math.abs(e.clientY - (b.top + b.height / 2)); if (d < bd) { bd = d; best = i; } }
       row = best; v0 = getv(row); bw = Math.max(40, rs[row].querySelector(".bar").getBoundingClientRect().width);
       slow = 1;
@@ -728,13 +729,12 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
     });
     function end(e) {
       if (e.pointerId !== id) return; id = null;
-      if (mode === "voice") { var dx = e.clientX - x0; if (Math.abs(dx) > 28) go(dx < 0 ? 1 : -1); else go(1); }
       mode = "";
     }
     lcd.addEventListener("pointerup", end); lcd.addEventListener("pointercancel", function (e) { if (e.pointerId === id) { id = null; mode = ""; } });
   })();
-  makeKnob(295, 840, "MASTER", 0, 100, function () { return S.master; }, function (v) { S.master = v; }, 130);
-  makeKnob(705, 840, "SELECT", 40, 200, function () { return S.bpm; }, function (v) { S.bpm = v; applyTempo(); }, 130);
+  makeKnob(170.5, 1059, "MASTER", 0, 100, function () { return S.master; }, function (v) { S.master = v; }, 130);
+  makeKnob(829.5, 1059, "SELECT", 40, 200, function () { return S.bpm; }, function (v) { S.bpm = v; applyTempo(); }, 130);
 
 
   var HB = [["rec", "REC", 825, 268], ["home", "HOME", 887, 268]];
@@ -746,13 +746,13 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
     if (ACTIVE[id]) b.addEventListener("click", function () { press(id); }); else b.title = window.__lang === "en" ? "Not used in this firmware" : "Pas utilisé dans ce firmware";
     put(b, cx, cy, w, h); btnEls[id] = b;
   }
-  [["rec", "REC", 370.5], ["home", "HOME", 629.5]].forEach(function (d) {
-    addBtn(d[0], d[1], d[2], 105, 236, 64);
+  [["rec", "REC", 306.5], ["home", "HOME", 693.5]].forEach(function (d) {
+    addBtn(d[0], d[1], d[2], 100, 357, 64);
   });
 
   var NN = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
   function nname(n) { return NN[n % 12] + (Math.floor(n / 12) - 1); }
-  var lvc = $("lv"), lvx = lvc.getContext("2d");
+  var lvc = $("lv"), lvx = lvc.getContext("2d"); lvx.scale(4, 4);
   function drawLoop() {                          /* the progress bar while you record, a blue sign when the loop is written, the squares of the bass and of the arp */
     var W = 240, H = 64, pr = recProgress(), r, i, x, y, on;
     lvx.clearRect(0, 0, W, H);
@@ -792,9 +792,9 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
       w: "00000,00000,10001,10001,10101,10101,01010", v: "00000,00000,10001,10001,10001,01010,00100", d: "00001,00001,01111,10001,10001,10001,01111",
       f: "00110,01001,01000,11100,01000,01000,01000", x: "00000,00000,10001,01010,00100,01010,10001" };
     function mk(w, col) {
-      var c = document.createElement("canvas"), PX = 4, n = w.length; c.width = (n * 6 - 1) * PX; c.height = 7 * PX; var g = c.getContext("2d"); g.fillStyle = col;
-      for (var l = 0; l < n; l++) { var rows = GL[w.charAt(l)].split(","); for (var r = 0; r < 7; r++) for (var q = 0; q < 5; q++) if (rows[r].charAt(q) === "1") g.fillRect((l * 6 + q) * PX, r * PX, PX - 1, PX - 1); }
-      return { src: c.toDataURL("image/png"), w: c.width };
+      var c = document.createElement("canvas"), PX = 16, n = w.length; c.width = (n * 6 - 1) * PX; c.height = 7 * PX; var g = c.getContext("2d"); g.fillStyle = col;
+      for (var l = 0; l < n; l++) { var rows = GL[w.charAt(l)].split(","); for (var r = 0; r < 7; r++) for (var q = 0; q < 5; q++) if (rows[r].charAt(q) === "1") g.fillRect((l * 6 + q) * PX, r * PX, PX - 4, PX - 4); }
+      return { src: c.toDataURL("image/png"), w: c.width / 4 };
     }
     TITLES[0] = mk("WAV", "#70aaff"); TITLES[1] = mk("ARP", "#ff7dcd");
   })();
@@ -823,7 +823,7 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
     };
     function dmDraw(c, t, W1, C1, W2, C2, on0, step, fl) {
       var PX = 11, BL = 9, X0 = Math.round((240 - 17 * PX) / 2), Y0 = Math.round((240 - 15 * PX) / 2), g, k, w, l, r, q;
-      c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
+      c.setTransform(4, 0, 0, 4, 0, 0); c.globalAlpha = 1;
       c.fillStyle = "#090b20"; c.fillRect(0, 0, 240, 240);
       c.strokeStyle = "rgba(112,130,255,.10)"; c.lineWidth = 1; c.beginPath();
       for (g = 1; g < 8; g++) { k = g * 30 + .5; c.moveTo(k, 0); c.lineTo(k, 240); c.moveTo(0, k); c.lineTo(240, k); }
@@ -841,7 +841,7 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
       }
       c.globalAlpha = 1;
     }
-    var dmc = $("dmc").getContext("2d"), t0 = Date.now(), iv = 0;
+    var dmc = $("dmc").getContext("2d"), t0 = Date.now(), iv = 0; dmc.scale(4, 4);
     function run() {
       clearInterval(iv); $("splash").classList.remove("off"); t0 = Date.now();
       iv = setInterval(function () {
@@ -864,12 +864,17 @@ main { max-width: none; gap: 0; height: 100%; align-items: center; }
     } catch (e) {}
   }
   function revive() { try { if (ctx && ctx.state !== "running") ctx.resume(); if (window.__sil && window.__sil.paused) window.__sil.play().catch(function () {}); } catch (e) {} }
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) revive(); });
+  var wl = null;
+  function keepAwake() { try { if (navigator.wakeLock && (!wl || wl.released)) navigator.wakeLock.request("screen").then(function (l) { wl = l; }).catch(function () {}); } catch (e) {} }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { revive(); keepAwake(); } });
+  setInterval(function () { if (ctx && !document.hidden) { revive(); keepAwake(); } }, 1500);      /* if the phone cuts the sound, bring it back */
+  ["touchstart", "touchmove"].forEach(function (n) { document.addEventListener(n, function (e) { if (e.target.closest && e.target.closest(".pill")) e.preventDefault(); }, { passive: false }); });
+  ["gesturestart", "gesturechange", "contextmenu", "selectstart"].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }); });
   window.addEventListener("pointerdown", revive, true);
   function wake() {
     var tp = $("tap"); if (tp) tp.style.display = "none";
     try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
-    silentLoop();
+    silentLoop(); keepAwake();
     try { if (!ctx) startAudio(); else if (ctx.state === "suspended") ctx.resume(); } catch (e) {}
     if (!window.__lit) { window.__lit = 1; window.__splash(); }
     $("start").classList.add("on"); $("hint").classList.add("off"); $("start").textContent = "Fm-1 ON";
