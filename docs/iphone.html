@@ -494,7 +494,7 @@ blink()}else dark();
 requestAnimationFrame(draw)}
 bin=true;
 boot().then(function(){var d=[[0,1,2,3].map(function(k){return X.def(0,k)}),[0,1,2,3].map(function(k){return X.def(1,k)})];knobs(d);setPower(false);window._t={get peakv(){var p=peak;peak=0;return p},get mg(){return mg},get X(){return X},render:render,K:K_,on:function(){return ready}};draw()});
-var ctx,nd;(function(){var A=window.AudioContext||window.webkitAudioContext;try{ctx=new A({sampleRate:44100})}catch(e){ctx=new A()}
+var ctx,nd;(function(){var A=window.AudioContext||window.webkitAudioContext;try{ctx=new A({latencyHint:'playback'})}catch(e){ctx=new A()}
 function legacy(){useW=false;X=Xl;nd=ctx.createScriptProcessor(2048,0,2);nd.onaudioprocess=function(e){var L=e.outputBuffer.getChannelData(0),Rr=e.outputBuffer.getChannelData(1);if(!ready)return;render(L,Rr,L.length,ctx.sampleRate);for(var i=0;i<L.length;i+=8)peak=Math.max(peak,Math.abs(L[i]))};nd.connect(ctx.destination);window._nd=nd}
 if(ctx.audioWorklet&&window.AudioWorkletNode&&window.Blob&&window.URL){useW=true;X=mkProxy();
 var src=makeEngine.toString()+';'+makeRadio.toString()+';var RKk=0;'+WSRC;
