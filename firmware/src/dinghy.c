@@ -5,7 +5,7 @@
  *   KEYS                ARP: the chord you play is held and loops, until you play another one (the arpeggio)
  *                       WAV: a bass drone: the note sounds until you play another key
  *                       KIT: the keys are off, the drums play by themselves
- *                       the keys are the notes of the C major scale (do re mi fa sol la si do ...), as on the emulator
+ *                       the 16 white keys are the notes of the C major scale (do re mi fa sol la si do ...), the 11 black keys are the sharps
  *   KNOB 1..4           ARP  range, cutoff, rush, volume
  *                       WAV  cutoff, saturation + detune, spaceship, volume
  *                       KIT  kick, snare, hi-hat, radio (volumes, they start at zero; the radio sweeps the dial)
@@ -39,10 +39,14 @@ static const uint32_t GT[140] = {187,195,204,213,222,232,242,253,264,276,288,301
 /* ---- shared with the audio ISR: one writer each */
 static volatile uint32_t P[NP] = {0, 0, 0, 100, 0, 0, 0, 100, 0, 0, 0, 0};
 static volatile uint32_t step_len = 5512u;      /* frames per 16th (120 BPM) */
-/* the FM-1 keyboard: the low row (the white keys) = our 12 keys; bit n of fm1_in.notes = the n-th semitone from the lowest key.
- * The 12 first white keys, in a row: bits 0 2 4 6 7 9 11 12 14 16 18 19 -> do re mi fa sol la si do re mi fa sol. The upper row (the black keys) is off. */
-static const uint8_t KB[12] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19};
-#define NKEYS 12u                               /* 12 keys: do re mi fa sol la si do re mi fa sol; the keys above are disabled */
+/* the FM-1 keyboard: 27 keys, the 16 white ones in the low row and the 11 black ones in the upper row. Bit n of fm1_in.notes = the n-th semitone from the
+ * lowest key, and our key k is bit k (k = 0..26). The white keys, in a row, are the C major scale: do re mi fa sol la si do re mi fa sol la si do re.
+ * A black key is a sharp: one semitone above the white key on its left. Between mi and fa (twice) the black key has no free semitone above its left
+ * neighbour (it would be the fa), so it is the sharp of the white key on its right: fa#. KNOTE[k] = the semitones above the first do. */
+#define NKEYS 27u                               /* all the keys: 16 white + 11 black */
+static const uint8_t KNOTE[27] = {
+    0, 1, 2, 3, 4, 6, 5, 7, 8, 9, 10, 11, 12, 13,
+    14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26};
 static volatile uint32_t a_mask;                /* the held chord: bit k = key k (for the LEDs) */
 static volatile uint32_t b_key = 255u;          /* the bass note's key, 255: none */
 static volatile uint32_t cur_tg;                /* the voice on the screen: 0 ARP, 1 WAV, 2 KIT */
@@ -163,11 +167,6 @@ static int16_t sat16(int32_t x) { return (int16_t)(x > 32767 ? 32767 : x < -3276
 static uint32_t ae_rng = 2463534242u;
 static uint32_t ae_rnd(void) { ae_rng ^= ae_rng << 13; ae_rng ^= ae_rng >> 17; ae_rng ^= ae_rng << 5; return ae_rng; }
 static int32_t ae_noise(void) { return (int32_t)(ae_rnd() >> 16) - 32768; }
-static uint32_t deg(uint32_t k)                 /* the key k = the k-th note of the C major scale: do re mi fa sol la si do... (as on the emulator) */
-{
-    static const uint8_t T[7] = {0, 2, 4, 5, 7, 9, 11};
-    return 12u * (k / 7u) + T[k % 7u];
-}
 
 /* ================================================================================================================
  * The engine (the audio interrupt only). One clock of 16 steps for the three voices.
@@ -200,7 +199,7 @@ static void arp_rebuild(void)
     a_n = 0;
     for (k = 0; k < NKEYS; k++) if (m >> k & 1u) a_list[a_n++] = (uint8_t)k;
 }
-static uint32_t arp_midi(uint32_t idx) { return 48u + deg(a_list[idx % a_n]) + 12u * (idx / a_n); }   /* the list: the chord, then the chord an octave up... */
+static uint32_t arp_midi(uint32_t idx) { return 36u + KNOTE[a_list[idx % a_n]] + 12u * (idx / a_n); }   /* the list: the chord, then the chord an octave up... */
 static void av_rates(av_t *v)
 {
     uint32_t d0 = ae_mulq(v->inc, a_pm), t;
@@ -495,7 +494,7 @@ static void key_down(uint32_t k)
         a_heldn++;
         arp_rebuild();
     } else {                                     /* the bass: this note sounds until another key */
-        b_key = k; b_inct = note_inc(36u + deg(k));
+        b_key = k; b_inct = note_inc(36u + KNOTE[k]);
         if (!b_on) { b_inc = b_inct; }
         b_on = 1u; b_fe = 32768;
     }
@@ -804,8 +803,7 @@ static void app_main(void)
         tg = set.pos;
         cur_tg = tg;
 
-        { uint32_t n = fm1_in.notes, j; keys = 0;     /* only our 12 keys exist (the white ones, in a row): all the other keys are off */
-          for (j = 0; j < NKEYS; j++) if (n >> KB[j] & 1u) keys |= 1u << j; }
+        keys = fm1_in.notes & 0x7FFFFFFu;     /* all the 27 keys (bits 0..26): the 16 white ones and the 11 black ones */
         down = keys & ~prev;
         up = prev & ~keys;
         prev = keys;
@@ -855,7 +853,7 @@ static void app_main(void)
         }
 
         for (k = 0; k < NKEYS; k++)             /* the lights: the keys held, the arp chord and the bass note */
-            fm1_led_key(KEY_LED(KB[k]), (keys >> k & 1u) || (a_mask >> k & 1u) || b_key == k);
+            fm1_led_key(KEY_LED(k), (keys >> k & 1u) || (a_mask >> k & 1u) || b_key == k);
 
         if (tg != view_drawn) {
             lcd_fill(0, 56, 240, 184, C_BG);
