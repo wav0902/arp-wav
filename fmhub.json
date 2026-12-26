@@ -1,8 +1,8 @@
 {
-  "what": "0902 is a minimalist and instinctive SynthWave FirmWare. If you like Kavinsky and John Carpenter, you’re in the right place. Three voices: an arpeggiator, a bass and a drum kit with a radio. All 27 keys of the Fm-1 play, white keys in C major, black keys are the sharps. Don’t rack your brain over functions, menus, submenus, presets. Experiment, turn the knobs, and head for the 80’s !",
+  "what": "0902 is a minimalist and instinctive FirmWare. A lead Arp, few drone Bass notes, a 80's Drum kit, and a Fm radio. Don’t rack your brain over functions, menus, submenus, presets. Experiment and turn the knobs !",
   "author": "Wav.09.02",
   "kinds": ["synth"],
   "play": "https://wav0902.github.io/arp-wav",
-  "image": "docs/card.jpg",
+  "image": "docs/card.png",
   "color": "#ff7dcd"
 }
