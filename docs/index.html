@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>0902</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;500&family=IBM+Plex+Sans:wght@400&display=swap">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #090b20; --ink: #e8e9ff;
+  --body: #ae6bc9; --body-hi: #bd80d3; --recess: #4a3480; --kpanel: #4a3480; --btn: #4f3585; --btn-hi: #624996;
+  --plabel: #fbf7ff; --dot: #201d3f; --bezel: #070709;
+  --arp: #ff28be; --wav: #28c8ff; --kit: #a032ff;
+  --f-hw: "Nunito", "Segoe UI", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--f-hw); font-size: 16px;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-user-select: none; user-select: none; touch-action: manipulation;
+}
+main { max-width: 1040px; margin: 0 auto; }
+.stage { overflow-x: auto; padding-bottom: 8px; }
+.device { position: relative; container-type: inline-size; width: 100%; min-width: 0; max-width: 910px; margin: 0 auto; aspect-ratio: 910 / 588;
+  border-radius: 3% / 4.9%; background: var(--body); font-family: var(--f-hw);
+  box-shadow: none; }
+.device > * { position: absolute; }
+.rec { background: var(--recess); border-radius: 2.637cqw; box-shadow: none; }
+.rec.kp { background: #503788; border-radius: 1.8cqw; box-shadow: none; }
+.dot { background: #120c24; border-radius: 50%; }
+
+/* interrupteur */
+.sw { appearance: none; border: 0; padding: 0; cursor: pointer; border-radius: 99cqw; background: #4a3480; box-shadow: none; transition: background .15s; }
+.sw .th { position: absolute; left: 8%; top: 12%; width: 42%; height: 76%; border-radius: 50%; background: #bd80d3; box-shadow: none; transition: left .15s; }
+.sw.on { background: #ff5cbd; }
+.sw.on .th { left: 50%; background: #fbf7ff; }
+.sw:focus-visible { outline: 0.33cqw solid #fff; outline-offset: 0.5cqw; }
+.swl { font-size: 1.593cqw; font-weight: 500; letter-spacing: .11em; color: var(--plabel); display: flex; align-items: center; justify-content: center; white-space: nowrap; pointer-events: none; opacity: .5; }
+.swl.act { opacity: 1; }
+
+/* knobs */
+.knob { display: flex; flex-direction: column; align-items: center; gap: 0.33cqw; width: 13.2%; outline: none; cursor: ns-resize; touch-action: none; }
+.knob .kl { font-size: 1.593cqw; font-weight: 500; letter-spacing: .11em; color: var(--plabel); height: 2.088cqw; line-height: 2.088cqw; pointer-events: none; }
+.knob svg { width: 6.154cqw; height: 6.154cqw; display: block; pointer-events: none; }
+
+/* écran */
+.bezel { background: var(--bezel); border-radius: 2.637cqw; box-shadow: none; }
+.lcd { position: absolute; left: 13.6%; top: 13.9%; width: 72.3%; height: 71.7%; background: #090b20; border-radius: 0.989cqw; container-type: inline-size;
+  display: flex; flex-direction: column; padding: 4% 5% 3%; font-family: "IBM Plex Sans", system-ui, sans-serif; color: var(--ui); overflow: hidden; }
+.lcd .t { display: none; }
+.lcd .bat { position: absolute; right: 10.83%; top: 7.5%; width: 12.5%; height: 4.17%; border: 0.495cqw solid var(--ui); box-sizing: border-box; }
+.lcd .bat::after { content: ''; position: absolute; right: -2.198cqw; top: 25%; width: 1.538cqw; height: 50%; background: var(--ui); }
+.lcd .bat i { position: absolute; top: 18%; bottom: 18%; width: 17%; background: var(--ui); }
+.lcd .splash { position: absolute; inset: 0; background: #090b20; z-index: 5; opacity: 1; transition: opacity .8s; }
+.lcd .splash .r { transition: opacity .6s; }
+.lcd .r { visibility: hidden; }
+.lcd canvas.bc { position: absolute; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
+.lcd canvas#bcs { z-index: 6; }
+.lcd .splash.fade .r { opacity: 0; }
+.lcd .splash.off { opacity: 0; pointer-events: none; }
+.lcd .r { position: absolute; left: 10%; right: 10%; height: 3.333%; }
+.lcd .r b { font-weight: 400; width: 3.4em; flex: none; white-space: nowrap; }
+.lcd .bar { width: 100%; height: 100%; background: #1e1d44; }
+.lcd .bar i { display: block; height: 100%; width: 0; background: var(--arp); }
+.lcd .bp { position: absolute; right: 9.67%; top: 14.13%; width: 14%; text-align: center; font-size: 4.835cqw; line-height: 1; color: var(--ui); }
+.lcd .st { position: absolute; left: 10%; top: 10.03%; margin: 0; text-align: left; font-size: 5.714cqw; white-space: nowrap; color: var(--ui); }
+.lcd[data-tgt="0"] { --ui: var(--arp); }
+.lcd[data-tgt="1"] { --ui: var(--wav); }
+.lcd[data-tgt="2"] { --ui: var(--kit); }
+.lcd[data-tgt="0"] .bar i { background: var(--arp); }
+.lcd[data-tgt="1"] .bar i { background: var(--wav); }
+.lcd[data-tgt="2"] .bar i { background: var(--kit); }
+
+/* Home */
+.hb { appearance: none; border: 0; padding: 0; cursor: pointer; color: #fff; font: 500 1.538cqw/1.1 var(--f-hw); letter-spacing: .08em;
+  display: flex; align-items: center; justify-content: center; border-radius: 1.648cqw; background: var(--btn); }
+.hb:active { background: var(--btn-hi); }
+.hb.lit { color: var(--arp); }
+
+/* touches */
+.pill { border-radius: 2.0cqw 2.0cqw 1.9cqw 1.9cqw / 2.6cqw 2.6cqw 2.3cqw 2.3cqw; cursor: pointer; touch-action: none; display: block;
+  background: #7152ae; box-shadow: none; }
+.pill .slot { position: absolute; left: 43.421%; top: 23.6%; width: 13.158%; height: 52.8%; background: #1f1a34; border-radius: 1.099cqw; transition: background .05s; }
+.pill.blk .slot { top: 23.6%; height: 31.9%; }
+.pill.blk.last .slot { top: 25%; height: 52.8%; }
+.pill.lit-a .slot { background: var(--arp); }
+.pill.lit-ai .slot { background: var(--arp); opacity: .55; }
+.pill.lit-wi .slot { background: var(--wav); opacity: .55; }
+.pill.lit-w .slot { background: var(--wav); }
+</style>
+</head>
+<body>
+<main>
+  <div class="stage"><div class="device" id="device" aria-label="Façade du Fm-1"></div></div>
+</main>
+
+<script>
+/* ============================================================================================
+   LE MOTEUR : tout est dans makeEngine (il est copié tel quel dans l'AudioWorklet).
+   Trois voix : 0 = ARP (arpégiateur), 1 = WAV (basse), 2 = KIT (batterie + radio).
+   Une seule horloge de 16 pas pour tout le monde : l'arp et la batterie sont toujours calés ensemble.
+   Réglages : K[voix][knob 0..3] de 0 à 127.
+   ============================================================================================ */
+function makeEngine(FS) {
+  var PI = Math.PI, TAU = 2 * PI, seed = ((Math.random() * 4294967296) >>> 0) || 12345;
+  function rnd() { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }
+  function nz() { return rnd() * 2 - 1; }
+  function lim(x) { var a = x < 0 ? -x : x; if (a < 0.9) return x; var y = 0.9 + 0.1 * Math.tanh((a - 0.9) / 0.1); return x < 0 ? -y : y; }
+  function pw(t, dt) { if (t < dt) { t /= dt; return t + t - t * t - 1; } if (t > 1 - dt) { t = (t - 1) / dt; return t * t + t + t + 1; } return 0; }
+  function saw(t, dt) { return 2 * t - 1 - pw(t, dt); }                         /* dent de scie sans repliement */
+  function pulse(t, dt, w) { var t2 = t - w; if (t2 < 0) t2 += 1; return (t < w ? 1 : -1) + pw(t, dt) - pw(t2, dt); }
+  /* 27 touches (comme le FM-1) : la touche k = le bit k du clavier. Les 16 blanches = la gamme de Do (do ré mi fa sol la si do...), les 11 noires = des dièses (demi-ton au-dessus de la blanche de gauche ; entre mi et fa, c'est le fa dièse). */
+  var KNOTE = [0, 1, 2, 3, 4, 6, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 25, 26];
+  function deg(k) { return KNOTE[k]; }
+  function ex(s) { return Math.exp(-1 / (FS * s)); }          /* coefficient d'une décroissance de s secondes */
+
+  /* filtre passe-bas à variables d'état (type analogique) : o = emplacement des 2 mémoires, g = tan(pi*fc/FS), k = amortissement (petit = résonant) */
+  var F = new Float64Array(16);
+  function svf(o, x, g, k) {
+    var a1 = 1 / (1 + g * (g + k)), a2 = g * a1, a3 = g * a2;
+    var v3 = x - F[o + 1], v1 = a1 * F[o] + a2 * v3, v2 = F[o + 1] + a2 * F[o] + a3 * v3;
+    F[o] = 2 * v1 - F[o]; F[o + 1] = 2 * v2 - F[o + 1];
+    return v2;
+  }
+
+  /* ---- horloge ---- */
+  var bpm = 120, stepLen = FS * 15 / bpm, clk = 0, stp = 0;
+  var master = 0.5;
+  /* réglages : ARP = range, cutoff, rush, volume ; WAV = cutoff, saturation + detune, vaisseau, volume ; KIT = kick, snare, hi-hat, fm (volumes) */
+  var K = [[0, 0, 0, 100], [0, 0, 0, 100], [0, 0, 0, 0]];
+  var KS = [[0, 0, 0, 100], [0, 0, 0, 100], [0, 0, 0, 0]];     /* les mêmes réglages, lissés (pas de craquements quand on tourne un knob) */
+
+  /* ---- HOME : fondu de 4 s, puis silence ---- */
+  var hmS = 0, hmP = 0, hmD = 1 / (4 * FS), hmG = 1;          /* 0 joue, 1 fondu, 2 silence */
+
+  /* ---- pompage (sidechain) : la basse et l'arp se creusent à chaque grosse caisse ---- */
+  var pE = 0, pDs = 0, pD = ex(0.11);
+
+  /* ---- ARP ---- */
+  var NV = 12, aF = [], aP1 = [], aP2 = [], aP0 = [], aE = [], aA = [], aAt = [], aD = [], aV = [], aNext = 0, i0;
+  for (i0 = 0; i0 < NV; i0++) { aF.push(440); aP1.push(0); aP2.push(0); aP0.push(0); aE.push(0); aA.push(1); aAt.push(0.01); aD.push(0.9999); aV.push(1); }
+  var chord = [], heldN = 0, aMask = 0, aiCnt = 0, rushLeft = 0, rushGap = 0, rushCnt = 0;
+  var aRt = 0, aRs = 0, aFe = 0, aFD = ex(0.17), aL1 = 0, aL2 = 0, ARPG = 0.95;
+  function arpTrig(m, vel) {
+    var i = aNext; aNext = (aNext + 1) % NV;
+    var r = KS[0][2] / 127, c = KS[0][1] / 127;
+    aF[i] = 440 * Math.pow(2, (m - 69) / 12) * (1 + (rnd() * 2 - 1) * Math.pow(r, 2.5) * 0.10);   /* chaque note dérape un peu (jusqu'à presque un ton) */
+    aP1[i] = rnd(); aP2[i] = rnd(); aP0[i] = 0;                 /* phases libres, comme un vrai analogique */
+    aE[i] = 1; aA[i] = 0; aV[i] = vel;
+    aD[i] = ex(0.30 - 0.12 * r - 0.06 * c);                     /* doux = notes longues qui se fondent ; emballé = notes courtes */
+    aAt[i] = 1 / (FS * (0.005 - 0.003 * c));                    /* attaque douce à fond fermé, nette à fond ouvert */
+    aFe = 1;                                                    /* chaque note ouvre le filtre un instant (le "pluck") */
+  }
+  function arpList() {
+    var r = 1 + (K[0][0] >> 5), out = [], o, i;           /* knob 1 : 1 à 4 octaves */
+    for (o = 0; o < r; o++) for (i = 0; i < chord.length; i++) out.push(chord[i] + 12 * o);
+    return out;
+  }
+
+  /* ---- écho ping-pong (croche pointée) pour l'arp ---- */
+  var DN = Math.floor(FS * 3), dBL = new Float32Array(DN), dBR = new Float32Array(DN), dW = 0, dS = FS * 15 / 120 * 3, dLl = 0, dLr = 0, dLfo = 0;
+  function rdb(b, pos) {
+    var i = Math.floor(pos), f = pos - i, a = ((i % DN) + DN) % DN, c = a + 1 >= DN ? 0 : a + 1;
+    return b[a] * (1 - f) + b[c] * f;
+  }
+
+  /* ---- réverbération (4 peignes + 2 passe-tout par côté) ---- */
+  var rs = FS / 44100, cLen = [1116, 1188, 1277, 1356], aLen = [556, 441];
+  var cbL = [], cbR = [], cpL = [0, 0, 0, 0], cpR = [0, 0, 0, 0], cfL = [0, 0, 0, 0], cfR = [0, 0, 0, 0];
+  var apL = [], apR = [], apPL = [0, 0], apPR = [0, 0], ri;
+  for (ri = 0; ri < 4; ri++) { cbL.push(new Float32Array(Math.round(cLen[ri] * rs))); cbR.push(new Float32Array(Math.round((cLen[ri] + 23) * rs))); }
+  for (ri = 0; ri < 2; ri++) { apL.push(new Float32Array(Math.round(aLen[ri] * rs))); apR.push(new Float32Array(Math.round((aLen[ri] + 23) * rs))); }
+  function clearFx() {
+    var q; dBL.fill(0); dBR.fill(0); dLl = 0; dLr = 0;
+    for (q = 0; q < 4; q++) { cbL[q].fill(0); cbR[q].fill(0); cfL[q] = 0; cfR[q] = 0; }
+    for (q = 0; q < 2; q++) { apL[q].fill(0); apR[q].fill(0); }
+    for (q = 0; q < 16; q++) F[q] = 0;
+  }
+
+  /* ---- WAV (basse) ---- */
+  var bOn = false, bKey = -1, bT = 65, bF = 65, bP = 0, bP2 = 0, bP3 = 0, bM = 0, bL1 = 0, bL2 = 0, bE = 0, bED = ex(0.35), bAmp = 0, gS = 1, bars = 0, BASSG = 0.7, bdc = 0;
+
+  /* ---- KIT : boîte à rythmes vintage ---- */
+  var kitRun = true;
+  var kE = 0, kPE = 0, kPh = 0, kC = 0, kD = ex(0.2), kPD = ex(0.022), kCD = ex(0.0025);
+  var sA = false, sT = 0, sK = 0, sKD = ex(0.012), sTn = 0, sTD = ex(0.055), sPh = 0, sl1 = 0, sl2 = 0;
+  var hE = 0, hD = ex(0.075), hl1 = 0, hPh = [0, 0, 0, 0, 0, 0], HF = [370, 548, 665, 941, 972, 1440];
+  function kitHit(s) {
+    if ((s & 3) === 0) { kE = 1; kPE = 1; kPh = 0; kC = 1; if (K[2][0] > 0) pE = 1; }   /* grosse caisse sur chaque temps (et elle fait pomper) */
+    if (s === 4 || s === 12) { sA = true; sT = 0; sK = 1; sTn = 1; sPh = 0; }          /* caisse claire sur les temps 2 et 4 */
+    if ((s & 3) === 2) hE = 1.35;                                                         /* charleston sur les contretemps */
+  }
+
+  /* ---- radio (4e knob du KIT) : on balaie les fréquences ---- */
+  var STN = [0.08, 0.22, 0.36, 0.50, 0.64, 0.78, 0.92], PERM = [0, 1, 2, 3, 4, 5, 6];
+  function shuffle() { for (var a = 6; a > 0; a--) { var b = Math.floor(Math.random() * (a + 1)), t = PERM[a]; PERM[a] = PERM[b]; PERM[b] = t; } }
+  shuffle();   /* les 7 sons de la radio changent de place à chaque allumage, et à chaque HOME */
+  var rd = 0, rn = 0, rs1 = 0, rs2 = 0, rWh = 0, rA = 0, rB = 0, rT = 0, rHold = 0, rCr = 0, rF = 500, rPat = 0xB5D1, rh = 0, rl = 0;
+  function radio() {
+    var d = K[2][3] / 127, dsm;
+    rd += (d - rd) * 0.002;
+    dsm = 0.04 + 0.92 * rd;                                  /* le knob balaie le cadran et monte le volume en même temps */
+    var gate = rd; if (gate < 0.002) { rT++; return 0; }
+    var si = Math.round((dsm - 0.08) / 0.14); if (si < 0) si = 0; if (si > 6) si = 6;
+    var dist = Math.abs(dsm - STN[si]), sg = 1 - dist / 0.04; sg = sg > 0 ? sg * sg : 0; si = PERM[si];
+    rT++;
+    var t = rT / FS, x = 0, n = nz();
+    /* statique : un bruit filtré dont la fréquence suit le bouton */
+    var fc = 300 * Math.pow(2, dsm * 5), g = Math.tan(PI * fc / FS), k = 0.9, a1 = 1 / (1 + g * (g + k)), a2 = g * a1, a3 = g * a2;
+    var v3 = n - rs2, v1 = a1 * rs1 + a2 * v3, v2 = rs2 + a2 * rs1 + a3 * v3; rs1 = 2 * v1 - rs1; rs2 = 2 * v2 - rs2;
+    var stat = v1 * 0.7 * (1 - 0.85 * sg);
+    if (rnd() < 0.0005) rCr = 1; rCr *= 0.995; stat += n * rCr * 0.4;
+    x += stat;
+    /* sifflement entre les stations (le battement qui tombe à zéro quand on est accordé) */
+    var wa = dist < 0.02 ? (dist - 0.003) / 0.017 : dist < 0.05 ? 1 : dist < 0.12 ? (0.12 - dist) / 0.07 : 0; if (wa < 0) wa = 0;
+    rWh += (120 + dist * 9000) / FS; if (rWh >= 1) rWh -= 1; x += Math.sin(rWh * TAU) * wa * 0.16;
+    /* la station : un petit morceau de son bizarre, différent à chaque endroit du cadran */
+    if (sg > 0.001) {
+      var s = 0, ph;
+      if (si === 0) { rA += 650 / FS; if (rA >= 1) rA -= 1; s = Math.sin(rA * TAU) * ((rPat >> (Math.floor(t * 9) & 15)) & 1); }                          /* morse */
+      else if (si === 1) { rA += (440 + 70 * Math.sin(t * TAU * 5)) / FS; if (rA >= 1) rA -= 1; s = Math.sin(rA * TAU) * (0.6 + 0.4 * Math.sin(t * 1.3)); }     /* tonalité qui oscille */
+      else if (si === 2) { if (rHold <= 0) { rF = 300 + rnd() * 1500; rHold = FS * 0.11; rB = 1; } rHold--; rB *= 0.9996; rA += rF / FS; if (rA >= 1) rA -= 1; s = Math.sin(rA * TAU) * rB; }   /* bips aléatoires */
+      else if (si === 3) { rA += 110 / FS; if (rA >= 1) rA -= 1; s = (rA < 0.5 ? 0.6 : -0.6) * ((Math.floor(t * 6) & 1) ? 1 : 0.15); }                    /* pulsation grave */
+      else if (si === 4) { if (rHold <= 0) { rF = 200 + rnd() * 2300; rHold = FS * 0.08; rB = rnd() < 0.8 ? 1 : 0; } rHold--; s = n * 0.5 * rB * Math.min(1, rF / 800); rA += rF / FS; if (rA >= 1) rA -= 1; s += Math.sin(rA * TAU) * 0.3 * rB; }   /* babillage */
+      else if (si === 5) { var u = (t * 0.7) % 1; rA += (300 + 1500 * u * u) / FS; if (rA >= 1) rA -= 1; s = Math.sin(rA * TAU) * (1 - u); }         /* glissandos */
+      else { rA += 90 / FS; if (rA >= 1) rA -= 1; rB += 333 / FS; if (rB >= 1) rB -= 1; s = (2 * rA - 1) * Math.sin(rB * TAU) * ((Math.floor(t * 4) & 1) ? 1 : 0.2); }   /* métallique */
+      x += s * sg * 0.7;
+    }
+    /* petit haut-parleur de poste de radio : on coupe les graves et les aigus, un peu de saturation, le signal ondule */
+    x *= 0.8 + 0.2 * Math.sin(t * 0.9);
+    rh += 0.05 * (x - rh); x -= rh; rl += 0.33 * (x - rl);
+    return Math.tanh(rl * 1.6) * gate * 0.5;
+  }
+
+  /* ---- ce que fait l'horloge à chaque pas ---- */
+  function doStep(s) {
+    if (chord.length) {
+      var L = arpList(), n = L.length, r = K[0][2] / 127;
+      arpTrig(36 + L[aiCnt % n], (s & 3) === 0 ? 1 : (s & 1) ? 0.7 : 0.88); aiCnt++;          /* un peu d'accent : le temps fort sonne plus */
+      /* knob 3 : Rush. Dans chaque mesure, l'arpège s'emballe : de plus en plus de notes par pas, jusqu'à 4, et l'arpège part en vrille : la hauteur monte au fil de la mesure et chaque note dérape */
+      aRt = r * (s / 15);                                           /* l'emballement de ce pas : monte au fil de la mesure */
+      var sub = 1 + Math.floor(r * 3.99 * (s / 15));
+      rushLeft = sub - 1; rushGap = Math.max(1, (stepLen / sub) | 0); rushCnt = rushGap;
+    }
+    if (s === 0) bars++;
+    if (kitRun) kitHit(s);
+  }
+
+  /* ---- arrêt complet (fin de HOME, ou redémarrage après HOME) ---- */
+  function stopAll() {
+    var i; chord = []; aMask = 0; heldN = 0; rushLeft = 0; bOn = false; bKey = -1; bAmp = 0; kitRun = false;
+    for (i = 0; i < NV; i++) aE[i] = 0;
+    kE = 0; sA = false; hE = 0; rd = 0; rCr = 0; pE = 0; shuffle(); pDs = 0; aFe = 0; bE = 0;
+    clearFx();
+  }
+  function resume() { if (hmS !== 0) { stopAll(); hmS = 0; hmP = 0; hmG = 1; } }
+
+  var E = {
+    /* panneau -> moteur */
+    set: function (p, j, v) { K[p][j] = v; },
+    knob: function (p, j, v) { K[p][j] = v; if (p === 2) { resume(); kitRun = true; } },
+    master: function (v) { master = v / 127; },
+    tempo: function (b) { bpm = b; stepLen = FS * 15 / bpm; },
+    key: function (p, k, d) {
+      if (d) {
+        resume();
+        if (p === 0) { if (heldN === 0) { chord = []; aMask = 0; } if (chord.indexOf(deg(k)) < 0) { chord.push(deg(k)); chord.sort(function (a, b) { return a - b; }); aMask |= 1 << k; } heldN++; }
+        else if (p === 1) { bKey = k; bT = 440 * Math.pow(2, (36 + deg(k) - 69) / 12); if (!bOn) bF = bT; bOn = true; bE = 1; }
+      } else if (p === 0) heldN = Math.max(0, heldN - 1);
+    },
+    home: function () { if (hmS === 0) { hmS = 1; hmP = 0; } },
+    /* moteur -> panneau */
+    amask: function () { return aMask; },
+    basskey: function () { return bOn ? bKey : -1; },
+    renderTo: function (L, R, n) {
+      var j, i, p;
+      for (j = 0; j < n; j++) {
+        if (clk <= 0) { doStep(stp); stp = (stp + 1) & 15; clk += stepLen; }
+        clk--;
+        if (hmS === 1) { hmP += hmD; if (hmP >= 1) { hmS = 2; hmG = 0; stopAll(); } else { var u = 1 - hmP; hmG = u * u; } }
+        if (hmG === 0) { L[j] = 0; R[j] = 0; continue; }
+        if (rushLeft > 0 && --rushCnt <= 0) { var Lr = arpList(); if (Lr.length) { arpTrig(36 + Lr[aiCnt % Lr.length], 0.6); aiCnt++; } rushLeft--; rushCnt = rushGap; }
+
+        /* les réglages sont lissés pour ne jamais craquer */
+        for (p = 0; p < 3; p++) { var kp = K[p], sp = KS[p]; sp[0] += (kp[0] - sp[0]) * 0.002; sp[1] += (kp[1] - sp[1]) * 0.002; sp[2] += (kp[2] - sp[2]) * 0.002; sp[3] += (kp[3] - sp[3]) * 0.002; }
+
+        /* pompage : la grosse caisse creuse la basse (fort) et l'arp (moins) */
+        pE *= pD; pDs += (pE - pDs) * 0.03;
+        var kv = KS[2][0] / 127 * 3; if (kv > 1) kv = 1;
+        var dkA = 1 - 0.5 * kv * pDs, dkB = 1 - 0.82 * kv * pDs;
+
+        /* ============ ARP ============
+           Deux dents de scie légèrement désaccordées + un sinus, dans un filtre résonant qui s'ouvre à chaque note, puis écho et réverb.
+           Les 3 premiers knobs font passer de "doux et aérien" (filtre fermé, notes longues, peu de désaccord)
+           à "ça s'emballe et ça dérive" (filtre ouvert, notes courtes, désaccord, vibrato, écho qui se répète). */
+        var rn = KS[0][0] / 127, cn = KS[0][1] / 127, un = KS[0][2] / 127, dr = (rn + cn + un) / 3;
+        aL1 += (0.23 + 2.6 * dr) / FS; if (aL1 >= 1) aL1 -= 1;
+        aL2 += (0.083 + 0.9 * dr) / FS; if (aL2 >= 1) aL2 -= 1;
+        var l1 = Math.sin(aL1 * TAU), l2 = Math.sin(aL2 * TAU);
+        var pm = (1 + dr * dr * 0.006 * (l1 + 0.7 * l2)) * Math.pow(2, 0.75 * aRs),   /* la hauteur monte jusqu'à presque une octave pendant que l'arp s'emballe */ det = 0.002 + 0.006 * dr + 0.012 * aRs * aRs;
+        var as = 0;
+        for (i = 0; i < NV; i++) if (aE[i] > 1e-4) {
+          var f = aF[i] * pm, d0 = f / FS, d1 = d0 * (1 + det), d2 = d0 * (1 - det);
+          var q1 = aP1[i] + d1; if (q1 >= 1) q1 -= 1;
+          var q2 = aP2[i] + d2; if (q2 >= 1) q2 -= 1;
+          var q0 = aP0[i] + d0; if (q0 >= 1) q0 -= 1;
+          aP1[i] = q1; aP2[i] = q2; aP0[i] = q0;
+          var am = aA[i] + aAt[i]; if (am > 1) am = 1; aA[i] = am;
+          as += (0.30 * (saw(q1, d1) + saw(q2, d2)) + 0.45 * Math.sin(q0 * TAU)) * aE[i] * am * aV[i];
+          aE[i] *= aD[i];
+        }
+        aFe *= aFD; aRs += (aRt - aRs) * 0.0008;
+        var afc = 380 * Math.pow(2, cn * 4.8 + aFe * (2.0 - 0.9 * cn) + dr * 0.6 * l2); if (afc > 15000) afc = 15000;
+        var ag = Math.tan(PI * afc / FS);
+        as = Math.tanh(as * 0.5) * 2;                                         /* petite compression analogique avant le filtre */
+        var ay = svf(0, as, ag, 1.25 - 0.62 * cn - 0.2 * un);
+        ay = svf(2, ay, ag, 1.3);                                             /* deux étages : pente de 24 dB, comme un vieux synthé */
+        var arpS = ay * (KS[0][3] / 127) * ARPG * dkA;
+
+        /* écho : plus on tourne les knobs, plus il se répète, avec un léger flottement de bande */
+        dS += (3 * stepLen - dS) * 0.0004;
+        dLfo += 0.7 / FS; if (dLfo >= 1) dLfo -= 1;
+        var tm = dS * (1 + 0.0015 * dr * Math.sin(dLfo * TAU));
+        var dL = rdb(dBL, dW - tm), dR = rdb(dBR, dW - tm);
+        dLl += 0.39 * (dL - dLl); dLr += 0.39 * (dR - dLr);                   /* chaque répétition est plus sombre */
+        var fb = 0.22 + 0.4 * dr, ds = 0.10 + 0.3 * dr * dr;
+        dBL[dW] = arpS * ds + dLr * fb + 1e-18; dBR[dW] = dLl * fb + 1e-18;
+        if (++dW >= DN) dW = 0;
+
+        /* ============ WAV ============
+           Basse à la française : deux dents de scie + une impulsion qui bouge + un sinus, filtre résonant 24 dB.
+           Knob 1 : le filtre s'ouvre. Knob 2 : saturation (de plus en plus sale) et désaccord. Knob 3 : le vaisseau spatial
+           (FM, dérive de hauteur, filtre qui balaie, hachage rythmique). */
+        var bs = 0;
+        if (bOn || bAmp > 1e-4) {
+          var c1 = KS[1][0] / 127, d2n = KS[1][1] / 127, sh = KS[1][2] / 127;
+          bAmp += ((bOn ? 1 : 0) - bAmp) * 0.002; bF += (bT - bF) * 0.0012;
+          bL1 += (0.17 + 2.4 * sh) / FS; if (bL1 >= 1) bL1 -= 1;
+          bL2 += (0.071 + 0.53 * sh) / FS; if (bL2 >= 1) bL2 -= 1;
+          var m1 = Math.sin(bL1 * TAU), m2 = Math.sin(bL2 * TAU);
+          var wob = 1 + sh * sh * (0.018 * m1 + 0.011 * m2);                   /* la hauteur dérive seulement quand on est bien avancé */
+          var bf = bF * wob * Math.pow(2, -1.2 * sh), dt = bf / FS, bdet = 0.0025 + 0.011 * d2n + 0.035 * sh, dt2 = dt * (1 + bdet), dt3 = dt * (1 - bdet * 0.8);
+          bP += dt; if (bP >= 1) bP -= 1;
+          bP2 += dt2; if (bP2 >= 1) bP2 -= 1;
+          bP3 += dt3; if (bP3 >= 1) bP3 -= 1;
+          bM += dt * (1.5 + 1.5 * sh); if (bM >= 1) bM -= 1;
+          var sq = pulse(bP3, dt3, 0.5 + 0.2 * m2);                            /* largeur d'impulsion qui bouge lentement */
+          var sine = Math.sin(bP * TAU + 9 * sh * sh * Math.sin(bM * TAU));    /* sinus, de plus en plus modulé en fréquence */
+          var ox = (0.40 * saw(bP, dt) + 0.34 * saw(bP2, dt2) + 0.22 * sq) * (1 - 0.3 * sh) + (0.42 + 0.5 * sh) * sine;
+          bE *= bED;
+          var bfc = 80 * Math.pow(2, c1 * 5.5 + bE * 1.8 + sh * (1.2 * m2 + 0.5 * m1)); if (bfc > 12000) bfc = 12000;
+          var bg = Math.tan(PI * bfc / FS);
+          var by = svf(4, ox, bg, 0.95 - 0.55 * c1 - 0.25 * sh);
+          by = svf(6, by, bg, 1.0);
+          var dv = 1 + 10 * d2n, bias = 0.25 * d2n;
+          by = (Math.tanh(by * dv + bias) - Math.tanh(bias)) * (0.52 + 0.98 * Math.exp(-(dv - 1) * 0.45));   /* saturation progressive, le volume reste à peu près constant */
+          bdc += 0.003 * (by - bdc); by -= bdc;                               /* on retire le décalage continu */
+          /* hachage : un découpage rythmique qui double de vitesse à chaque mesure (1, 2, 4, 8 par temps) */
+          var bp = ((((stp + 15) & 3) + 1 - clk / stepLen) / 4) * (1 << (bars & 3)); bp -= Math.floor(bp);
+          gS += ((bp < 0.55 ? 1 : 1 - 0.8 * sh) - gS) * 0.01;
+          bs = by * BASSG * bAmp * gS * dkB;
+        }
+        var wavX = bs * (KS[1][3] / 127);
+
+        /* ============ KIT ============
+           Grosse caisse sinus qui plonge, caisse claire "gated" (le bruit est coupé net), charleston métallique */
+        var kt = 0, rvIn = arpS * 0.10 + (dL + dR) * 0.07;
+        var kvol = KS[2][0] / 127, svol = KS[2][1] / 127, hvol = KS[2][2] / 127;
+        if (kE > 1e-4) {
+          kPh += (46 + 150 * kPE) / FS; if (kPh >= 1) kPh -= 1;
+          kC *= kCD;
+          kt += (Math.tanh(Math.sin(kPh * TAU) * 1.7) * kE + nz() * kC * 0.35) * 0.95 * kvol;
+          kE *= kD; kPE *= kPD;
+        }
+        if (sA) {
+          sT++; var tt = sT / FS, ge;
+          if (tt < 0.11) ge = 1 - 0.3 * tt / 0.11; else if (tt < 0.125) ge = 0.7 * (1 - (tt - 0.11) / 0.015); else { ge = 0; sA = false; }
+          var nn = nz(); sl1 += 0.16 * (nn - sl1); sl2 += 0.6 * ((nn - sl1) - sl2);
+          sK *= sKD; sTn *= sTD; sPh += (170 + 70 * sTn) / FS; if (sPh >= 1) sPh -= 1;
+          var sg = (sl2 * 1.4 * ge + sl2 * sK * 0.7 + Math.sin(sPh * TAU) * 0.5 * sTn) * svol;
+          kt += sg; rvIn += sg * 0.35;
+        }
+        if (hE > 1e-4) {
+          var hs = 0, hq;
+          for (hq = 0; hq < 6; hq++) { hPh[hq] += HF[hq] / FS; if (hPh[hq] >= 1) hPh[hq] -= 1; hs += hPh[hq] < 0.5 ? 1 : -1; }
+          var hn = hs * 0.14 + nz() * 0.5; hl1 += 0.42 * (hn - hl1);
+          kt += (hn - hl1) * hE * 1.7 * hvol; hE *= hD;
+        }
+        if (kitRun) kt += radio();
+        var kitX = kt * 0.98;
+
+        /* réverbération */
+        var rin = rvIn * 0.25 + 1e-18, rvL = 0, rvR = 0, yb;
+        for (i = 0; i < 4; i++) {
+          yb = cbL[i][cpL[i]]; cfL[i] = yb * 0.6 + cfL[i] * 0.4; cbL[i][cpL[i]] = rin + cfL[i] * 0.84; if (++cpL[i] >= cbL[i].length) cpL[i] = 0; rvL += yb;
+          yb = cbR[i][cpR[i]]; cfR[i] = yb * 0.6 + cfR[i] * 0.4; cbR[i][cpR[i]] = rin + cfR[i] * 0.84; if (++cpR[i] >= cbR[i].length) cpR[i] = 0; rvR += yb;
+        }
+        for (i = 0; i < 2; i++) {
+          var bo = apL[i][apPL[i]], ip = rvL; rvL = bo - ip; apL[i][apPL[i]] = ip + bo * 0.5; if (++apPL[i] >= apL[i].length) apPL[i] = 0;
+          bo = apR[i][apPR[i]]; ip = rvR; rvR = bo - ip; apR[i][apPR[i]] = ip + bo * 0.5; if (++apPR[i] >= apR[i].length) apPR[i] = 0;
+        }
+
+        var gm = 0.55 * master * hmG;
+        var xl = (arpS + dL * 0.8 + wavX + kitX + rvL * 0.6) * gm, xr = (arpS + dR * 0.8 + wavX + kitX + rvR * 0.6) * gm;
+        L[j] = lim(Math.tanh(xl * 1.1) / 1.1); R[j] = lim(Math.tanh(xr * 1.1) / 1.1);       /* colle légère de fin de chaîne */
+      }
+    }
+  };
+  return E;
+}
+
+/* l'AudioWorklet : le moteur tourne dans un fil audio à part */
+var WSRC = 'var E=null;class P extends AudioWorkletProcessor{constructor(){super();this.n=0;this.pk=0;this.port.onmessage=function(e){var m=e.data;if(m.c==="reset"){E=makeEngine(sampleRate)}else if(m.c==="x"){if(!E)E=makeEngine(sampleRate);E[m.f].apply(E,m.a)}}}' +
+  'process(a,o){var L=o[0][0],R=o[0][1];if(!E)E=makeEngine(sampleRate);E.renderTo(L,R,L.length);for(var i=0;i<L.length;i++){var v=L[i]<0?-L[i]:L[i];if(v>this.pk)this.pk=v}if(++this.n>=8){this.n=0;this.port.postMessage({s:[E.amask(),E.basskey()],pk:this.pk});this.pk=0}return true}}registerProcessor("fm1",P);';
+</script>
+
+<script>
+(function () {
+  "use strict";
+  var S = { master: 50, bpm: 120, part: 0 };           /* part : 0 = ARP, 1 = WAV, 2 = KIT */
+  var ctx = null;
+  var PV = [[0, 0, 0, 100], [0, 0, 0, 100], [0, 0, 0, 0]];     /* les 4 knobs de chaque voix (0 à 127) */
+  var KITL = ["Kick", "Snare", "Hi-Hat", "Fm"];             /* sur le KIT, les barres ont un nom */
+  var soundOn = true, power = false;
+
+  /* comme une machine physique : tous les réglages sont gardés (Master, tempo, preset, knobs ARP et WAV), même si on ferme la page, et retrouvés exactement au prochain allumage. Seul le KIT repart toujours à zéro (sinon la batterie et la radio démarrent à fond). Au tout premier lancement : Master à 50, le reste à zéro. */
+  var STORE = "fm1-reglages";
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, Math.round(v))); }
+  function loadSet() {
+    try {
+      var j = JSON.parse(localStorage.getItem(STORE)); if (!j) return;
+      if (typeof j.master === "number") S.master = clamp(j.master, 0, 100);
+      if (typeof j.bpm === "number") S.bpm = clamp(j.bpm, 20, 200);
+      if (j.part === 0 || j.part === 1 || j.part === 2) S.part = j.part;
+      if (j.pv && j.pv.length === 3) for (var p = 0; p < 2; p++) for (var k = 0; k < 4; k++) if (typeof j.pv[p][k] === "number") PV[p][k] = clamp(j.pv[p][k], 0, 127);
+    } catch (e) {}
+  }
+  function saveSet() { try { localStorage.setItem(STORE, JSON.stringify({ master: S.master, bpm: S.bpm, part: S.part, pv: PV })); } catch (e) {} }
+  loadSet();
+
+  var X = null, wn = null, wq = [], st = [0, -1], useW = false, live = false, pk = 0, nd = null;
+  function post(m) { if (wn) wn.port.postMessage(m); else wq.push(m); }
+  function mkProxy() {
+    var p = {};
+    ["set", "knob", "master", "tempo", "key", "home"].forEach(function (f) { p[f] = function () { post({ c: "x", f: f, a: [].slice.call(arguments) }); }; });
+    ["amask", "basskey"].forEach(function (f, i) { p[f] = function () { return st[i]; }; });
+    return p;
+  }
+  X = mkProxy();
+  function pushAll() {
+    for (var p = 0; p < 3; p++) { for (var j = 0; j < 4; j++) X.set(p, j, PV[p][j]); }
+    X.master(Math.round(S.master * 127 / 100)); X.tempo(S.bpm);
+  }
+  function setKnob(j, v) { PV[S.part][j] = v; saveSet(); if (S.part === 2) soundOn = true; if (live) X.knob(S.part, j, v); }
+  function setMaster(v) { S.master = v; saveSet(); if (live) X.master(Math.round(v * 127 / 100)); }
+  function setTempo(v) { S.bpm = v; saveSet(); if (live) X.tempo(v); }
+  function setPart(p) { release(); S.part = p; saveSet(); }
+
+  var held = [], hp = [];
+  for (var q = 0; q < 27; q++) { held.push(0); hp.push(0); }
+  function hold(k, d) {
+    if (!power || S.part === 2) return;               /* le KIT joue tout seul : ses touches sont éteintes */
+    if (d > 0) soundOn = true;
+    var p = held[k]; held[k] = Math.max(0, p + d);
+    if (!live) return;
+    if (p === 0 && held[k] > 0) { hp[k] = S.part; X.key(S.part, k, 1); }
+    else if (p > 0 && held[k] === 0) X.key(hp[k], k, 0);
+  }
+  function release() { for (var i = 0; i < 27; i++) if (held[i] > 0) { held[i] = 0; if (live) X.key(hp[i], i, 0); } }
+  var homeT = 0;
+  /* HOME : tout se coupe (fondu de 4 s) ; quand le silence est total, les 4 knobs du KIT retombent à zéro (comme au démarrage), pour que le KIT ne reparte pas tout de suite */
+  function home() {
+    if (!power) return; soundOn = false; if (live) X.home();
+    clearTimeout(homeT);
+    homeT = setTimeout(function () { if (power && !soundOn) { for (var j = 0; j < 4; j++) { PV[2][j] = 0; if (live) X.set(2, j, 0); } } }, 4300);
+  }
+
+  function legacy() {                                  /* pas d'AudioWorklet : le moteur tourne dans la page */
+    useW = false; wn = null; wq = [];
+    X = makeEngine(ctx.sampleRate);
+    nd = ctx.createScriptProcessor(2048, 0, 2);
+    nd.onaudioprocess = function (e) {
+      var L = e.outputBuffer.getChannelData(0), R = e.outputBuffer.getChannelData(1), n = L.length, i, v;
+      X.renderTo(L, R, n);
+      for (i = 0; i < n; i++) { v = L[i] < 0 ? -L[i] : L[i]; if (v > pk) pk = v; }
+    };
+    nd.connect(ctx.destination);
+    if (live) pushAll();
+  }
+  function startAudio() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    try { ctx = new AC({ sampleRate: 44100 }); } catch (e) { ctx = new AC(); }
+    if (ctx.audioWorklet && window.AudioWorkletNode && window.Blob && window.URL) {
+      useW = true; X = mkProxy();
+      post({ c: "reset" }); live = true; pushAll();
+      var src = makeEngine.toString() + ";" + WSRC;
+      ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([src], { type: "application/javascript" })))
+        .catch(function () { return ctx.audioWorklet.addModule("data:application/javascript;charset=utf-8," + encodeURIComponent(src)); })
+        .then(function () {
+          wn = new AudioWorkletNode(ctx, "fm1", { numberOfInputs: 0, outputChannelCount: [2] });
+          wn.port.onmessage = function (e) { st = e.data.s; if (e.data.pk > pk) pk = e.data.pk; };
+          wn.connect(ctx.destination);
+          wq.forEach(function (m) { wn.port.postMessage(m); }); wq = [];
+        }).catch(legacy);
+    } else { legacy(); live = true; pushAll(); }
+    window.__fm1 = { get pk() { var p = pk; pk = 0; return p; }, get live() { return live; }, S: S, PV: PV, get power() { return power; } };
+  }
+
+  /* ---------- la façade (unités : une image de 910 x 588) ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var dev = $("device");
+  function mk(tag, cls, html) { var e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; }
+  function put(el, cx, cy, w, h) {
+    el.style.left = ((cx - w / 2) / 9.1) + "%"; el.style.top = ((cy - h / 2) / 5.88) + "%";
+    if (w) el.style.width = (w / 9.1) + "%"; if (h) el.style.height = (h / 5.88) + "%";
+    dev.appendChild(el); return el;
+  }
+  put(mk("div", "rec kp"), 455, 459.5, 692, 167);
+  [3.5, 6.5, 10.5, 13.5].forEach(function (g) { put(mk("i", "dot"), 455 + (g - 7.5) * 42, 458, 6, 6); });   /* les 4 petits repères, là où il n'y a pas de noire (comme sur le FM-1) */
+
+  var bez = put(mk("div", "bezel"), 455, 179.5, 236, 238);
+  bez.innerHTML = '<div class="lcd" id="lcd" data-tgt="0"><img class="t" id="lcdt" alt="" src=""><canvas class="bc" id="bcm"></canvas>' +
+    [0, 1, 2, 3].map(function (i) { return '<div class="r" data-y="' + (85 + 41 * i) + '" style="top:' + ((85 + 41 * i) / 2.4).toFixed(3) + '%"><b id="l' + i + '" hidden></b><div class="bar"><i id="b' + i + '"></i></div></div>'; }).join("") +
+    '<div class="st" id="lcdst"></div><div class="bat"><i style="left:8%"></i><i style="left:30%"></i></div><div class="bp">100%</div>' +
+    '<canvas class="bc" id="bcs"></canvas><div class="splash" id="splash">' + [0, 1, 2].map(function (i) { return '<div class="r" data-y="' + (85 + 41 * i) + '" style="top:' + ((85 + 41 * i) / 2.4).toFixed(3) + '%"><div class="bar"><i id="sp' + i + '" style="background:' + ["#ff28be", "#28c8ff", "#a032ff"][i] + '"></i></div></div>'; }).join("") + '</div></div>';
+
+  /* les barres sont dessinées à la main, au pixel de l'écran : même épaisseur, mêmes pistes, mêmes bouts, quelle que soit la taille de la fenêtre.
+     Mesures du FM-1 : de 24 à 216, 8 px d'épaisseur, 41 px d'écart (un écran de 240 x 240). */
+  function paintBars(host, cv) {
+    var lcd = $("lcd"), dpr = window.devicePixelRatio || 1, bb = lcd.getBoundingClientRect(), W = Math.round(bb.width * dpr), H = Math.round(bb.height * dpr);
+    if (!W) return;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; cv.style.width = (W / dpr) + "px"; cv.style.height = (H / dpr) + "px"; }
+    cv.style.left = (Math.round(bb.left * dpr) - bb.left * dpr) / dpr + "px"; cv.style.top = (Math.round(bb.top * dpr) - bb.top * dpr) / dpr + "px";   /* le dessin tombe sur un pixel entier de l'écran */
+    var g = cv.getContext("2d"), u = W / 240, th = Math.max(1, Math.round(8 * u)), x0 = Math.round(24 * u), x1 = Math.round(216 * u), rows = host.querySelectorAll(".r"), i;
+    g.clearRect(0, 0, W, H);
+    for (i = 0; i < rows.length; i++) {
+      if (host.id !== "splash" && rows[i].closest("#splash")) continue;
+      var r = rows[i], f = r.querySelector("i"), y = Math.round(+r.getAttribute("data-y") * u), op = +getComputedStyle(r).opacity;
+      g.globalAlpha = op;
+      g.fillStyle = "#1e1d44"; g.fillRect(x0, y, x1 - x0, th);
+      g.fillStyle = getComputedStyle(f).backgroundColor; g.fillRect(x0, y, Math.floor((x1 - x0) * (parseFloat(f.style.width) || 0) / 100), th);
+    }
+    g.globalAlpha = 1;
+  }
+  function snapLcd() {
+    var lcd = $("lcd"), bz = lcd.parentNode, dpr = window.devicePixelRatio || 1;
+    lcd.style.left = lcd.style.top = lcd.style.width = lcd.style.height = "";
+    var z = bz.getBoundingClientRect(), bb = lcd.getBoundingClientRect(), R = function (v) { return Math.round(v * dpr) / dpr; };
+    var L = R(bb.left), T = R(bb.top), W = R(bb.right) - L, H = R(bb.bottom) - T;
+    if (W > 0) { lcd.style.left = (L - z.left) + "px"; lcd.style.top = (T - z.top) + "px"; lcd.style.width = W + "px"; lcd.style.height = H + "px"; }
+  }
+  function paintAll() { snapLcd(); paintBars($("lcd"), $("bcm")); paintBars($("splash"), $("bcs")); }
+  /* les barres des touches : même épaisseur partout, calée sur les pixels de l'écran (sans ça, selon la position, certaines tombent à cheval sur deux pixels et paraissent plus épaisses) */
+  var slotSig = "";
+  function snapSlots() {
+    var dpr = window.devicePixelRatio || 1, dv = dev.getBoundingClientRect(), sig = dv.left + "," + dv.top + "," + dv.width + "," + dpr;
+    if (sig === slotSig) return;
+    var wdp = Math.max(1, Math.round(5 * dv.width / 910 * dpr)), sl = dev.querySelectorAll(".pill .slot"), i;
+    if (!sl.length) return; slotSig = sig;
+    for (i = 0; i < sl.length; i++) {
+      var pr = sl[i].parentNode.getBoundingClientRect(), l = Math.round((pr.left + pr.width / 2) * dpr - wdp / 2);
+      sl[i].style.width = (wdp / dpr) + "px"; sl[i].style.left = (l / dpr - pr.left) + "px";
+    }
+  }
+  paintAll(); snapSlots(); setInterval(snapSlots, 100); window.addEventListener("resize", function () { slotSig = ""; snapSlots(); }); window.addEventListener("load", function () { slotSig = ""; snapSlots(); });
+  window.addEventListener("resize", paintAll); window.addEventListener("load", paintAll); setInterval(paintAll, 33);
+
+  var US = { KeyZ: "Z", KeyX: "X", KeyC: "C", KeyV: "V", KeyB: "B", KeyN: "N", KeyM: "M", Comma: ",", Period: ".", Slash: "/", KeyA: "A", KeyS: "S" };
+  var KEYS16 = []; for (var kk = 0; kk < 27; kk++) KEYS16.push(kk);   /* les 27 touches du FM-1 : la touche k = le bit k du clavier */
+  var WHITE = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26];               /* les 16 blanches : do ré mi fa sol la si do ré mi fa sol la si do ré */
+  var BLACK = [[1, 0], [3, 1], [5, 2], [8, 4], [10, 5], [13, 7], [15, 8], [17, 9], [20, 11], [22, 12], [25, 14]];   /* les 11 noires : [touche, blanche à sa gauche] */
+  /* au clavier d'ordinateur (par position des touches, quel que soit le clavier) : rangée du bas = les 8 premières blanches (Z X C V B N M ,), rangée au-dessus = leurs noires (S D F H J) ;
+     rangée des lettres du haut = les 8 blanches suivantes (Q W E R T Y U I), rangée des chiffres = leurs noires (1 2 3 5 6 8) */
+  var PCMAP = { KeyZ: 0, KeyX: 2, KeyC: 4, KeyV: 6, KeyB: 7, KeyN: 9, KeyM: 11, Comma: 12, KeyS: 1, KeyD: 3, KeyF: 5, KeyH: 8, KeyJ: 10,
+    KeyQ: 14, KeyW: 16, KeyE: 18, KeyR: 19, KeyT: 21, KeyY: 23, KeyU: 24, KeyI: 26, Digit1: 13, Digit2: 15, Digit3: 17, Digit5: 20, Digit6: 22, Digit8: 25 };
+  var codeToKey = PCMAP;
+  var els = [], WXC = function (i) { return 455 + (i - 7.5) * 42; };
+  WHITE.forEach(function (k, wi) {
+    var p = mk("div", "pill"); p.dataset.k = k;
+    p.innerHTML = '<span class="slot"></span>';
+    put(p, WXC(wi), 496, 38, 72);
+    els[k] = p;
+  });
+  BLACK.forEach(function (b) {
+    var p = mk("div", "pill blk" + (b[0] === 25 ? " last" : "")); p.dataset.k = b[0];
+    p.innerHTML = '<span class="slot"></span>';
+    put(p, (WXC(b[1]) + WXC(b[1] + 1)) / 2, 423, 38, 72);
+    els[b[0]] = p;
+  });
+
+  var ptrKey = {};
+  function pdown(e) {
+    var t = e.target.closest("[data-k]"); if (!t) return;
+    e.preventDefault();
+    try { t.releasePointerCapture(e.pointerId); } catch (x) {}
+    var k = +t.dataset.k; if (ptrKey[e.pointerId] === k) return;
+    ptrKey[e.pointerId] = k; hold(k, 1);
+  }
+  function pup(e) { var k = ptrKey[e.pointerId]; if (k === undefined) return; delete ptrKey[e.pointerId]; hold(k, -1); }
+  function pmove(e) {
+    if (ptrKey[e.pointerId] === undefined) return;
+    var t = document.elementFromPoint(e.clientX, e.clientY), c = t && t.closest && t.closest("[data-k]");
+    var k = c ? +c.dataset.k : -1;
+    if (k !== ptrKey[e.pointerId]) { hold(ptrKey[e.pointerId], -1); if (k >= 0) { ptrKey[e.pointerId] = k; hold(k, 1); } else delete ptrKey[e.pointerId]; }
+  }
+  dev.addEventListener("pointerdown", pdown); dev.addEventListener("pointermove", pmove);
+  window.addEventListener("pointerup", pup); window.addEventListener("pointercancel", pup);
+
+  var kdown = {};
+  window.addEventListener("keydown", function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code in codeToKey) { e.preventDefault(); if (!e.repeat && !kdown[e.code]) { kdown[e.code] = 1; hold(codeToKey[e.code], 1); } return; }
+    if (e.repeat) return;
+    if (e.code === "Enter") { e.preventDefault(); home(); }
+  });
+  window.addEventListener("keyup", function (e) { if (kdown[e.code]) { delete kdown[e.code]; hold(codeToKey[e.code], -1); } });
+  window.addEventListener("blur", function () { kdown = {}; ptrKey = {}; release(); });
+
+  var knobs = [], kgN = 0;
+  function knobSvg() {
+    return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29.9" fill="#4a3480"/>' +
+      '<line class="ptr" x1="32" y1="32" x2="32" y2="10" stroke="#ffffff" stroke-width="4.6" stroke-linecap="round"/></svg>';
+  }
+  function makeKnob(cx, cy, label, min, max, get, set, px) {
+    var el = mk("div", "knob"); el.tabIndex = 0; el.setAttribute("role", "slider"); el.setAttribute("aria-label", label);
+    el.setAttribute("aria-valuemin", min); el.setAttribute("aria-valuemax", max);
+    el.innerHTML = '<span class="kl">' + label + "</span>" + knobSvg();
+    el.style.left = ((cx - 60) / 9.1) + "%"; el.style.top = ((cy - 55) / 5.88) + "%"; dev.appendChild(el);
+    var span = max - min, stp = Math.max(1, span / 25), y0 = 0, v0 = 0, id = null;
+    function setv(v) { set(Math.max(min, Math.min(max, Math.round(v)))); }
+    el.addEventListener("pointerdown", function (e) { e.preventDefault(); id = e.pointerId; y0 = e.clientY; v0 = get(); el.setPointerCapture(id); el.focus(); });
+    el.addEventListener("pointermove", function (e) { if (e.pointerId === id) setv(v0 + (y0 - e.clientY) * span / px); });
+    var end = function (e) { if (e.pointerId === id) id = null; };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+    el.addEventListener("wheel", function (e) { e.preventDefault(); setv(get() + (e.deltaY < 0 ? 1 : -1) * stp); }, { passive: false });
+    el.addEventListener("keydown", function (e) {
+      var d = { ArrowUp: 1, ArrowDown: -1 }[e.code]; if (!d) return; e.preventDefault(); e.stopPropagation(); setv(get() + d * stp);
+    });
+    el.update = function () {
+      var v = get(); el.querySelector(".ptr").setAttribute("transform", "rotate(" + (-135 + (v - min) / span * 270) + " 32 32)"); el.setAttribute("aria-valuenow", v);
+    };
+    knobs.push(el); return el;
+  }
+  /* à gauche : Master, Select (bpm), Presets (le volume de chaque voix est le 4e knob de droite) */
+  makeKnob(147, 113.5, "Master", 0, 100, function () { return S.master; }, setMaster, 130);
+  makeKnob(257, 113.5, "Select", 20, 200, function () { return S.bpm; }, setTempo, 130);
+  makeKnob(147, 218.5, "Presets", 0, 2, function () { return S.part; }, function (v) { if (v !== S.part) setPart(v); }, 70);
+  /* à droite : les 4 réglages de la voix */
+  [[653, 113.5], [763, 113.5], [653, 218.5], [763, 218.5]].forEach(function (c, j) {
+    makeKnob(c[0], c[1], "Knob" + (j + 1), 0, 127, function () { return PV[S.part][j]; }, function (v) { setKnob(j, v); }, 110);
+  });
+
+  var homeEl = mk("button", "hb", "Home"); homeEl.type = "button"; homeEl.setAttribute("aria-label", "Home");
+  homeEl.addEventListener("click", home);
+  put(homeEl, 257, 214, 54, 54);                                   /* à droite du 3e potard (Presets), pour compléter le bloc de gauche */
+
+  var swEl = mk("button", "sw"); swEl.type = "button"; swEl.setAttribute("role", "switch"); swEl.setAttribute("aria-checked", "false"); swEl.setAttribute("aria-label", "Power");
+  swEl.innerHTML = '<span class="th"></span>';
+  swEl.addEventListener("click", function () { setPower(!power); swEl.blur(); });
+  put(swEl, 202, 324, 56, 28);
+  var swOff = put(mk("div", "swl act", "Off"), 155, 324, 40, 14), swOn = put(mk("div", "swl", "On"), 249, 324, 40, 14);
+
+  /* titres de l'écran en lettres matricielles, toujours en capitales */
+  var TITLES = [];
+  var GL = { A: "01110,10001,10001,11111,10001,10001,10001", R: "11110,10001,10001,11110,10100,10010,10001", P: "11110,10001,10001,11110,10000,10000,10000",
+    K: "10001,10010,10100,11000,10100,10010,10001", I: "01110,00100,00100,00100,00100,00100,01110", T: "11111,00100,00100,00100,00100,00100,00100",
+    W: "10001,10001,10001,10101,10101,11011,10001", V: "10001,10001,10001,10001,10001,01010,00100" };
+  function title(w, col) {
+    var c = document.createElement("canvas"), PX = 4, n = w.length; c.width = (n * 6 - 1) * PX; c.height = 7 * PX; var g = c.getContext("2d"); g.fillStyle = col;
+    for (var l = 0; l < n; l++) { var rows = GL[w.charAt(l)].split(","); for (var r = 0; r < 7; r++) for (var q = 0; q < 5; q++) if (rows[r].charAt(q) === "1") g.fillRect((l * 6 + q) * PX, r * PX, PX - 1, PX - 1); }
+    return { src: c.toDataURL("image/png"), w: c.width };
+  }
+  TITLES[0] = title("ARP", "#ff28be"); TITLES[1] = title("WAV", "#28c8ff"); TITLES[2] = title("KIT", "#a032ff");
+
+  function draw() {
+    var i, p = S.part;
+    for (i = 0; i < 4; i++) { $("l" + i).textContent = ""; $("b" + i).style.width = (PV[p][i] / 127 * 100) + "%"; }
+    homeEl.classList.toggle("lit", power && soundOn);
+    $("lcd").dataset.tgt = p;
+    $("lcdst").textContent = S.bpm;
+    knobs.forEach(function (el) { el.update(); });
+    /* les lumières : ARP = accord en rose ; WAV = basse en bleu + accord en indicateur rose ; KIT = les deux en indicateur */
+    var am = live ? X.amask() : 0, dk = live ? X.basskey() : -1, cur = ["a", "w", "k"][p];
+    for (var q2 = 0; q2 < KEYS16.length; q2++) {
+      var k2 = KEYS16[q2], inA = ((am >>> k2) & 1) === 1, inW = dk === k2, c = "";
+      if (held[k2] > 0) c = cur;
+      else if (p === 0) c = inA ? "a" : "";
+      else if (p === 1) c = inW ? "w" : inA ? "ai" : "";
+      else c = inW ? "wi" : inA ? "ai" : "";
+      els[k2].classList.toggle("lit-ai", c === "ai"); els[k2].classList.toggle("lit-wi", c === "wi"); els[k2].classList.toggle("lit-a", c === "a"); els[k2].classList.toggle("lit-w", c === "w");
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+
+  /* l'écran de démarrage : trois barres sur le bleu nuit, rose, bleu, violet, qui se remplissent doucement l'une après l'autre (comme sur le FM-1) */
+  var splash = (function () {
+    var END = 5000, iv = 0, tm = 0;       /* les barres sont les mêmes éléments que sur les écrans des parties : même épaisseur, même piste */
+    function scene(t) {
+      for (var k = 0; k < 3; k++) {
+        var st = 500 + 600 * k, u = t <= st ? 0 : t - st >= 2400 ? 1 : (t - st) / 2400; u = u * u * (3 - 2 * u);
+        $("sp" + k).style.width = (u * 100) + "%";
+      }
+    }
+    scene(0);
+    return {
+      run: function () {
+        clearInterval(iv); clearTimeout(tm); $("splash").classList.remove("off"); $("splash").classList.remove("fade"); var t0 = Date.now();
+        iv = setInterval(function () {
+          var t = Date.now() - t0;
+          scene(t);
+          if (t >= END) { clearInterval(iv); $("splash").classList.add("fade"); tm = setTimeout(function () { $("splash").classList.add("off"); }, 700); }
+        }, 33);
+      },
+      off: function () { clearInterval(iv); clearTimeout(tm); $("splash").classList.remove("fade"); scene(0); $("splash").classList.remove("off"); }
+    };
+  })();
+
+  function setPower(on) {
+    if (on === power) return;
+    power = on;
+    swEl.classList.toggle("on", on); swEl.setAttribute("aria-checked", on ? "true" : "false"); swOff.classList.toggle("act", !on); swOn.classList.toggle("act", on);
+    if (on) {
+      soundOn = true;
+      try { if (!ctx) startAudio(); else ctx.resume(); } catch (e) {}
+      splash.run();
+    } else {
+      release(); kdown = {}; ptrKey = {};
+      try {
+        if (live) { if (useW) post({ c: "reset" }); else X = makeEngine(ctx.sampleRate); pushAll(); }      /* éteint : un moteur neuf et muet, les réglages du panneau lui sont redonnés */
+        if (ctx) setTimeout(function () { if (!power) ctx.suspend(); }, 150);
+      } catch (e) {}
+      splash.off();
+    }
+  }
+})();
+</script>
+</body>
+</html>
